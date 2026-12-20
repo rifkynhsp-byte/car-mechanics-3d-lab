@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Car Mechanics &amp; Maintenance Lab — CVT vs 6-Speed AT (Mobilio 2015 &amp; CX-5 2014)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-logo">3D</div>
+        <div>
+          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab</div>
+          <div class="brand-sub">4-Stroke Engine · CVT vs 6-Speed AT · Per-KM Wear Visualizer</div>
+        </div>
+      </div>
+
+      <div class="car-switcher" id="carSwitcher">
+        <button class="car-btn active" data-car="mobilio_2015">
+          <span>🚗 2015 Honda Mobilio 1.5</span>
+          <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">CVT</span>
+        </button>
+        <button class="car-btn" data-car="cx5_2014">
+          <span>🚙 2014 Mazda CX-5 KE</span>
+          <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">6-Speed AT</span>
+        </button>
+      </div>
+
+      <nav class="nav-tabs" id="navTabs">
+        <button class="tab-btn active" data-tab="lab">1. 3D Powertrain &amp; Explode</button>
+        <button class="tab-btn" data-tab="trans">2. CVT vs 6-Speed AT</button>
+        <button class="tab-btn" data-tab="maint">3. Per-KM Wear &amp; Maintenance</button>
+        <button class="tab-btn" data-tab="specs">4. Mobilio vs CX-5 Matrix</button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <!-- ==================== TAB 1: 3D POWERTRAIN & EXPLODE LAB ==================== -->
+      <section class="tab-panel active" id="tab-lab">
+        <div class="lab-grid">
+          <div class="viewport-card">
+            <canvas id="canvas3d"></canvas>
+            <div id="labelsOverlay"></div>
+
+            <!-- Camera & Shell Pills -->
+            <div class="vp-top-left">
+              <div class="glass-pill" id="camPills">
+                <button class="active" data-cam="full">Full Powertrain</button>
+                <button data-cam="engine">4-Stroke Engine</button>
+                <button data-cam="trans">Gearbox Cutaway</button>
+              </div>
+              <div class="glass-pill">
+                <button class="active" id="btnToggleShell">Ghost Car Shell</button>
+              </div>
+            </div>
+
+            <!-- Time-Scale Slow Motion Pills -->
+            <div class="vp-top-right">
+              <div class="glass-pill" id="speedPills">
+                <button data-ts="0">⏸ Pause</button>
+                <button data-ts="0.18">🔬 Slow-Mo</button>
+                <button class="active" data-ts="1">▶ Live</button>
+              </div>
+              <div class="hud-box" style="font-size:11px;color:#CBD5E1;max-width:235px;">
+                <span style="color:#38BDF8;font-weight:700;">4-Stroke Glow:</span>
+                Cyan = Intake · Amber = Compress · <span style="color:#FB923C;font-weight:700;">Orange = Spark/Power</span> · Grey = Exhaust
+              </div>
+            </div>
+
+            <!-- Bottom Live Telemetry HUD -->
+            <div class="vp-bottom">
+              <div class="hud-box telemetry-strip">
+                <div class="tel-item">
+                  <div class="tl">Engine Speed</div>
+                  <div class="tv" id="hudRpm">1,450 <span style="font-size:11px;color:#94A3B8;">rpm</span></div>
+                  <div class="ts" id="hudEngineCode">L15Z1 i-VTEC</div>
+                </div>
+                <div class="tel-item">
+                  <div class="tl" id="hudRatioTitle">CVT Pulley Ratio</div>
+                  <div class="tv" id="hudRatio">1.65 : 1</div>
+                  <div class="ts" id="hudGearSub">Stepless Variator</div>
+                </div>
+                <div class="tel-item">
+                  <div class="tl">Road Speed</div>
+                  <div class="tv" id="hudSpeed">45 <span style="font-size:11px;color:#94A3B8;">km/h</span></div>
+                  <div class="ts" id="hudWheelRpm">Wheel 370 rpm</div>
+                </div>
+                <div class="tel-item">
+                  <div class="tl">Torque Converter</div>
+                  <div class="tv" id="hudLockup" style="font-size:14.5px;color:#10B981;">LOCKED 1:1</div>
+                  <div class="ts" id="hudFluidName">Honda HCF-2</div>
+                </div>
+              </div>
+
+              <div class="hud-box" style="font-size:11px;color:#94A3B8;">
+                🖱 Drag to orbit 360° · Scroll to zoom · Click any 3D part or label
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Controls & Component Inspector -->
+          <aside class="side-stack">
+            <!-- 3D Explode Card -->
+            <div class="card">
+              <h2 class="card-title">
+                <span>💥 3D Exploded View</span>
+                <span class="ctrl-val" id="valExplode">0%</span>
+              </h2>
+              <p class="card-sub">Separate cylinder head, spark plugs, oil pan, spin-on filter, torque converter &amp; gearbox.</p>
+              <input type="range" id="rngExplode" min="0" max="100" value="0" />
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <button class="btn sm" id="btnAssemble" style="flex:1;">Assemble (0%)</button>
+                <button class="btn primary sm" id="btnExplodeFull" style="flex:1;">Explode Full (100%)</button>
+              </div>
+            </div>
+
+            <!-- Live Driving & Gearbox Simulator -->
+            <div class="card">
+              <h2 class="card-title">
+                <span>⚙️ Drive &amp; Shift Simulator</span>
+                <span class="badge" id="transModeBadge">Earth Dreams CVT</span>
+              </h2>
+              <div class="ctrl">
+                <div class="ctrl-head"><span>Road Speed</span><span class="ctrl-val" id="valSpeed">45 km/h</span></div>
+                <input type="range" id="rngSpeed" min="0" max="140" value="45" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><span>Throttle Pedal Load</span><span class="ctrl-val" id="valThrottle">35%</span></div>
+                <input type="range" id="rngThrottle" min="0" max="100" value="35" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><span>Brake Pedal (Disc Heat)</span><span class="ctrl-val" id="valBrake">0%</span></div>
+                <input type="range" id="rngBrake" min="0" max="100" value="0" />
+              </div>
+
+              <!-- CVT Manual Pulley Ratio Control (Mobilio) -->
+              <div id="cvtControlsBox" class="ctrl" style="padding-top:6px;border-top:1px solid var(--border);">
+                <div class="ctrl-head">
+                  <span>CVT Mode</span>
+                  <label style="font-size:11px;cursor:pointer;"><input type="checkbox" id="chkManualCvt" /> Manual Pulley Override</label>
+                </div>
+                <div id="manualCvtRow" style="opacity:0.45;pointer-events:none;">
+                  <div class="ctrl-head"><span>Pulley Ratio (2.53 Low → 0.41 OD)</span><span class="ctrl-val" id="valCvtRatio">1.45</span></div>
+                  <input type="range" id="rngCvtRatio" min="0.41" max="2.53" step="0.02" value="1.45" />
+                </div>
+              </div>
+
+              <!-- 6-Speed AT Gear Selector (CX-5) -->
+              <div id="at6ControlsBox" class="ctrl" style="display:none;padding-top:6px;border-top:1px solid var(--border);">
+                <div class="ctrl-head">
+                  <span>SKYACTIV-Drive Gear</span>
+                  <label style="font-size:11px;cursor:pointer;"><input type="checkbox" id="chkManualAt" /> Manual M-Mode</label>
+                </div>
+                <div class="gear-row" id="gearButtons">
+                  <button class="gear-btn" data-g="-1">R</button>
+                  <button class="gear-btn" data-g="0">N</button>
+                  <button class="gear-btn active" data-g="1">1</button>
+                  <button class="gear-btn" data-g="2">2</button>
+                  <button class="gear-btn" data-g="3">3</button>
+                  <button class="gear-btn" data-g="4">4</button>
+                  <button class="gear-btn" data-g="5">5</button>
+                  <button class="gear-btn" data-g="6">6</button>
+                </div>
+                <div id="activeClutchesNote" style="font-size:11px;color:#34D399;margin-top:6px;">Engaged packs: C1 + B2</div>
+              </div>
+            </div>
+
+            <!-- Live Odometer Link to 3D Fluid & Pin Colors -->
+            <div class="card">
+              <h2 class="card-title">
+                <span>🛠 Odometer Wear Preview</span>
+                <span class="ctrl-val" id="valQuickKm">12,000 km</span>
+              </h2>
+              <p class="card-sub">Drag km to watch 3D oil sump darken and overdue part pins turn red!</p>
+              <input type="range" id="rngQuickKm" min="0" max="150000" step="1000" value="12000" />
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+                <span id="quickDueSummary" style="font-size:11.3px;color:#FCD34D;">2 items due</span>
+                <button class="btn amber sm" id="btnJumpMaint">Inspect Wear Visuals →</button>
+              </div>
+            </div>
+
+            <!-- Selected Component Inspector -->
+            <div class="card part-inspector">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="badge" id="partTag">SELECTED 3D PART</span>
+                <span class="badge green" id="partHealthBadge">Healthy</span>
+              </div>
+              <h2 class="card-title" id="partTitle" style="font-size:15px;">Transmission</h2>
+              <p class="card-sub" id="partDesc" style="color:#DBEAFE;margin-top:4px;"></p>
+              <div id="partServiceNote" style="font-size:11.5px;color:#93C5FD;border-top:1px solid rgba(147,197,253,0.25);padding-top:7px;"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: CVT VS 6-SPEED AT DEEP DIVE ==================== -->
+      <section class="tab-panel" id="tab-trans">
+        <div class="grid-2">
+          <div class="card">
+            <h2 class="card-title">
+              <span>📈 Engine RPM vs Road Speed: Stepless CVT vs Stepped 6-Speed AT</span>
+              <span class="badge">Live Operating Point</span>
+            </h2>
+            <p class="card-sub">
+              Blue = <strong>2015 Honda Mobilio CVT</strong> (holds engine near efficient torque plateau while pulleys morph).
+              Red = <strong>2014 Mazda CX-5 6AT</strong> (climbs mechanically in 1st–6th with crisp stepped shift drops &amp; early 10 km/h lock-up).
+            </p>
+            <canvas id="cvtVsAtCanvas" class="diagram-canvas"></canvas>
+            <div class="ctrl mt-16">
+              <div class="ctrl-head"><span>Test Road Speed Cursor</span><span class="ctrl-val" id="valCompareSpeed">45 km/h</span></div>
+              <input type="range" id="rngCompareSpeed" min="0" max="140" value="45" />
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span id="howTransHeading">How Honda Earth Dreams CVT Works</span></h2>
+            <p class="card-sub" id="howTransSummary"></p>
+            <div id="howTransSteps"></div>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <h2 class="card-title">Head-to-Head Mechanical Architecture: CVT (Mobilio 2015) vs 6-Speed AT (CX-5 2014)</h2>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Mechanism</th>
+                  <th>2015 Honda Mobilio 1.5 (Earth Dreams CVT)</th>
+                  <th>2014 Mazda CX-5 KE (SKYACTIV-Drive FW6A-EL 6AT)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Launch Coupling</strong></td>
+                  <td>Hydraulic Torque Converter + Lock-Up Clutch (smooth creep, locks ≥ ~22 km/h)</td>
+                  <td>Compact Torque Converter + <strong>Ultra-Wide Multi-Plate Lock-Up Damper</strong> (locks ≥ ~10–12 km/h, >80% of driving!)</td>
+                </tr>
+                <tr>
+                  <td><strong>Ratio Change Hardware</strong></td>
+                  <td>2 Variable-Diameter Conical Steel Pulleys + <strong>Segmented Steel Push-Belt</strong></td>
+                  <td><strong>Compound Planetary Gearsets</strong> (Sun, Planets, Ring) + 5 Wet Clutches/Brakes (C1–C3, B1–B2)</td>
+                </tr>
+                <tr>
+                  <td><strong>Gear Ratios</strong></td>
+                  <td>Infinite continuous ratios between <strong>2.526 : 1</strong> and <strong>0.408 : 1</strong> (Final drive 5.436)</td>
+                  <td>6 fixed ratios: <strong>3.552 / 2.022 / 1.452 / 1.000 / 0.708 / 0.599</strong> (Final drive 4.325)</td>
+                </tr>
+                <tr>
+                  <td><strong>Required Fluid (CRITICAL)</strong></td>
+                  <td><strong>Honda HCF-2 ONLY</strong> (~3.5 L drain &amp; fill every 40,000 km). High metal-to-metal belt traction additive. <em>Never use ATF DW-1!</em></td>
+                  <td><strong>Mazda Blue ATF-FZ ONLY</strong> (~3.8 L drain &amp; fill recommended every 60,000 km). Ultra-low viscosity blue fluid. <em>Never use Dexron!</em></td>
+                </tr>
+                <tr>
+                  <td><strong>Driving Sensation &amp; Strength</strong></td>
+                  <td>Seamless urban smoothness, zero shift shock, lowest highway cruising RPM</td>
+                  <td>Crisp stepped shifts, direct mechanical pedal connection, strong towing/SUV load durability</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: PER-KM MAINTENANCE & VISUAL WEAR LAB ==================== -->
+      <section class="tab-panel" id="tab-maint">
+        <div class="odo-banner">
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#94A3B8;letter-spacing:0.06em;">Simulated Vehicle Odometer</div>
+            <div class="odo-readout"><span id="odoBigKm">12,000</span> km</div>
+            <div style="font-size:12px;color:#CBD5E1;margin-top:2px;" id="odoCarLabel">2015 Honda Mobilio 1.5 CVT</div>
+          </div>
+
+          <div style="flex:1;min-width:260px;max-width:520px;">
+            <div class="ctrl-head"><span>Drag Odometer (0 → 200,000 km)</span><span class="ctrl-val" id="odoDueCount">2 items need attention</span></div>
+            <input type="range" id="rngOdo" min="0" max="200000" step="1000" value="12000" />
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+              <button class="btn sm km-preset" data-km="5000">5k km</button>
+              <button class="btn sm km-preset" data-km="12000">12k (Oil Overdue)</button>
+              <button class="btn sm km-preset" data-km="42000">42k (CVT/Brakes Due)</button>
+              <button class="btn sm km-preset" data-km="65000">65k (ATF-FZ Due)</button>
+              <button class="btn sm km-preset" data-km="105000">105k (Major Plugs/Coolant)</button>
+              <button class="btn sm km-preset" data-km="0">Reset All (0 km)</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+            <label style="font-size:12px;font-weight:600;color:#FDE68A;cursor:pointer;">
+              <input type="checkbox" id="chkSevere" /> Tropical Stop-Go / Severe Schedule
+            </label>
+            <button class="btn emerald" id="btnServiceAllDue">✓ Perform All Due Services Now</button>
+          </div>
+        </div>
+
+        <!-- Visual New-vs-Worn Cross-Section Cards -->
+        <div class="wear-grid" id="wearCardsGrid"></div>
+      </section>
+
+      <!-- ==================== TAB 4: MOBILIO 2015 VS CX-5 2014 SERVICE MATRIX ==================== -->
+      <section class="tab-panel" id="tab-specs">
+        <div class="grid-2">
+          <div class="card">
+            <h2 class="card-title">🚗 2015 Honda Mobilio 1.5L (DD4) — Verified Specs</h2>
+            <div class="table-wrap" style="margin-top:8px;"><table class="spec-table" id="tblSpecsMobilio"><tbody></tbody></table></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">🚙 2014 Mazda CX-5 (KE SKYACTIV) — Verified Specs</h2>
+            <div class="table-wrap" style="margin-top:8px;"><table class="spec-table" id="tblSpecsCx5"><tbody></tbody></table></div>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <h2 class="card-title">
+            <span>📅 Periodic Maintenance Schedule Matrix (10,000 km – 120,000 km)</span>
+            <span class="badge" id="matrixCarBadge">Active Car</span>
+          </h2>
+          <p class="card-sub"><strong>R</strong> = Replace · <strong>I</strong> = Inspect, clean, adjust or replace if needed (based on Normal factory intervals; shorten by 25–35% in heavy tropical stop-and-go traffic).</p>
+          <div class="table-wrap">
+            <table class="spec-table" id="tblKmMatrix">
+              <thead>
+                <tr>
+                  <th>Service Item</th>
+                  <th>Fluid / Part Spec</th>
+                  <th>10k</th><th>20k</th><th>30k</th><th>40k</th><th>50k</th><th>60k</th><th>80k</th><th>100k</th><th>120k</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="data/vehicles.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

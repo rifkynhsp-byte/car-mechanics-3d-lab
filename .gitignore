@@ -1,0 +1,9 @@
+# OS / Editor / Cache
+.DS_Store
+Thumbs.db
+.vscode/
+__pycache__/
+*.pyc
+node_modules/
+.env
+.env.*
