@@ -66,6 +66,7 @@ const STATE = {
   speedKmh: 45,
   throttlePct: 35,
   brakePct: 0,
+  steerDeg: 0,
   manualCvt: false,
   manualCvtRatio: 1.45,
   manualAt: false,
@@ -183,10 +184,15 @@ function syncSimulation() {
     STATE.scene3d.isLockedUp = k.locked;
     STATE.scene3d.throttlePct = STATE.throttlePct;
     STATE.scene3d.brakePressure = STATE.brakePct;
+    STATE.scene3d.steeringDeg = STATE.steerDeg;
   }
 
+  const vtecOn = STATE.carId === "mobilio_2015" && k.rpm >= 4200;
   $("hudRpm").innerHTML = `${fmt(k.rpm)} <span style="font-size:11px;color:#94A3B8;">rpm</span>`;
-  $("hudEngineCode").textContent = STATE.carId === "mobilio_2015" ? "L15Z1 1.5L i-VTEC" : "SKYACTIV-G 13:1 DOHC";
+  $("hudEngineCode").textContent = STATE.carId === "mobilio_2015"
+    ? (vtecOn ? "L15Z1 · i-VTEC HIGH CAM ✓" : "L15Z1 1.5L i-VTEC")
+    : "SKYACTIV-G 13:1 DOHC GDI";
+  $("hudEngineCode").style.color = vtecOn ? "#34D399" : "";
   $("hudRatioTitle").textContent = STATE.carId === "mobilio_2015" ? "CVT Pulley Ratio" : "6AT Active Gear";
   $("hudRatio").textContent = STATE.carId === "mobilio_2015" ? `${k.ratio.toFixed(2)} : 1` : `${k.gear} (${k.ratio.toFixed(2)})`;
   $("hudGearSub").textContent = k.clutchesTxt;
@@ -208,6 +214,7 @@ function syncSimulation() {
 /* ==================== SELECTED PART INSPECTOR ==================== */
 function renderPartInspector(partId) {
   STATE.selectedPart = partId;
+  document.querySelectorAll("#bomStrip .bom-chip").forEach(c => c.classList.toggle("active", c.dataset.part === partId));
   const info = PART_INFO[partId] || PART_INFO.transmission;
   const v = currentVehicle();
   const { partMaxRatio } = computeWearMap();
@@ -602,6 +609,29 @@ function init() {
     e.currentTarget.classList.toggle("active");
     STATE.scene3d.setShellVisible(e.currentTarget.classList.contains("active"));
   });
+  $("btnIsolate").addEventListener("click", e => {
+    const on = e.currentTarget.classList.toggle("active");
+    STATE.scene3d.setIsolateMode(on);
+  });
+  $("btnCadEdges").addEventListener("click", e => {
+    const on = e.currentTarget.classList.toggle("active");
+    STATE.scene3d.setCadEdgeMode(on);
+  });
+  $("btnFluidFlow").addEventListener("click", e => {
+    const on = e.currentTarget.classList.toggle("active");
+    STATE.scene3d.setFluidFlowVisible(on);
+  });
+  $("btnTorquePath").addEventListener("click", e => {
+    const on = e.currentTarget.classList.toggle("active");
+    STATE.scene3d.setTorquePathVisible(on);
+  });
+  document.querySelectorAll("#bomStrip .bom-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const part = chip.dataset.part;
+      STATE.scene3d.selectPart(part);
+      STATE.scene3d.focusOnPart(part);
+    });
+  });
   $("speedPills").querySelectorAll("button").forEach(btn => {
     btn.addEventListener("click", () => {
       $("speedPills").querySelectorAll("button").forEach(b => b.classList.remove("active"));
@@ -643,6 +673,13 @@ function init() {
   $("rngBrake").addEventListener("input", e => {
     STATE.brakePct = parseInt(e.target.value, 10);
     $("valBrake").textContent = `${STATE.brakePct}%`;
+    syncSimulation();
+  });
+  $("rngSteer").addEventListener("input", e => {
+    STATE.steerDeg = parseInt(e.target.value, 10);
+    $("valSteer").textContent = STATE.steerDeg === 0
+      ? "0° Straight"
+      : `${Math.abs(STATE.steerDeg)}° ${STATE.steerDeg < 0 ? "Left" : "Right"}`;
     syncSimulation();
   });
 

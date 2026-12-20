@@ -24,8 +24,8 @@
       <div class="brand">
         <div class="brand-logo">3D</div>
         <div>
-          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab <span class="badge green" style="margin-left:6px;">v2.0 CAD Cutaway</span></div>
-          <div class="brand-sub">16-Valve Engine · 24-Vane Torque Converter · 96-Element CVT vs Compound Planetary 6AT · HD Wear Cutaways</div>
+          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab <span class="badge green" style="margin-left:6px;">v3.0 Extreme CAD</span></div>
+          <div class="brand-sub">16V Rockers &amp; 64-Link Chain · 32-Vane Sprag TC · 220-Element CVT vs Ravigneaux 6AT · Rzeppa CV &amp; 4× Micron Loupes</div>
         </div>
       </div>
 
@@ -57,18 +57,24 @@
               <canvas id="canvas3d"></canvas>
               <div id="labelsOverlay"></div>
 
-              <!-- Camera & Shell Pills -->
-              <div class="vp-top-left">
-                <div class="glass-pill" id="camPills">
+              <!-- 8 Precision Camera Views + CAD Workstation Overlays -->
+              <div class="vp-top-left" style="flex-direction:column;align-items:flex-start;">
+                <div class="glass-pill" id="camPills" style="flex-wrap:wrap;">
                   <button class="active" data-cam="full">Full Powertrain</button>
-                  <button data-cam="engine">16V Engine</button>
-                  <button data-cam="valvetrain">Valves &amp; Chain</button>
-                  <button data-cam="tc">24-Vane TC</button>
-                  <button data-cam="trans">Gearbox Cutaway</button>
-                  <button data-cam="brakes">Struts &amp; Brakes</button>
+                  <button data-cam="engine">16V Block</button>
+                  <button data-cam="valvetrain">Rockers &amp; Chain</button>
+                  <button data-cam="filter">Filter &amp; Pump</button>
+                  <button data-cam="tc">32-Vane TC</button>
+                  <button data-cam="trans">CVT / 6AT Gears</button>
+                  <button data-cam="valvebody">CNC Valve Body</button>
+                  <button data-cam="brakes">Rzeppa CV &amp; Rack</button>
                 </div>
-                <div class="glass-pill">
-                  <button class="active" id="btnToggleShell">Spaceframe Shell</button>
+                <div class="glass-pill" id="workstationToggles">
+                  <button id="btnIsolate" title="Solo isolate the currently selected sub-assembly">🔍 Isolate Selected Part</button>
+                  <button id="btnCadEdges" title="Overlay technical CAD wireframe edges &amp; clear X-ray housings">📐 CAD Edges</button>
+                  <button id="btnFluidFlow" title="Show pressurized oil gallery jets, piston oil squirters &amp; water-jacket coolant loop">💧 Oil &amp; Coolant Flow</button>
+                  <button id="btnTorquePath" title="Show live 3D mechanical torque vector path">⚡ Torque Path</button>
+                  <button class="active" id="btnToggleShell">Spaceframe</button>
                 </div>
               </div>
 
@@ -114,6 +120,21 @@
                   🖱 Drag to orbit 360° · Scroll to zoom · Click any 3D part or pin
                 </div>
               </div>
+            </div>
+
+            <!-- Quick Sub-Assembly Engineering BOM Strip (Click to Select / Isolate!) -->
+            <div class="bom-strip" id="bomStrip">
+              <span class="bom-label">SUB-ASSEMBLIES:</span>
+              <button class="bom-chip" data-part="engine_block">16V Block, Pistons &amp; Rockers</button>
+              <button class="bom-chip" data-part="spark_plugs">Iridium Plugs &amp; Loom</button>
+              <button class="bom-chip" data-part="oil_pan">18-Bolt Sump &amp; Strainer</button>
+              <button class="bom-chip" data-part="oil_filter">28-Pleat Spin-On Filter</button>
+              <button class="bom-chip" data-part="belt_drive">Belt &amp; Water Pump</button>
+              <button class="bom-chip" data-part="radiator">27-Fin Radiator</button>
+              <button class="bom-chip" data-part="air_box">Airbox, MAF &amp; 12V ECU</button>
+              <button class="bom-chip" data-part="torque_converter">32-Vane TC &amp; Sprag</button>
+              <button class="bom-chip active" data-part="transmission">220-Link CVT / Ravigneaux 6AT</button>
+              <button class="bom-chip" data-part="brakes">Rzeppa 6-Ball CV &amp; Brakes</button>
             </div>
 
             <!-- Interactive 3D Step-by-Step Maintenance Simulator -->
@@ -172,6 +193,10 @@
               <div class="ctrl">
                 <div class="ctrl-head"><span>Brake Pedal (Disc Heat)</span><span class="ctrl-val" id="valBrake">0%</span></div>
                 <input type="range" id="rngBrake" min="0" max="100" value="0" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><span>Steering Rack Angle (CV Joint)</span><span class="ctrl-val" id="valSteer">0° Straight</span></div>
+                <input type="range" id="rngSteer" min="-28" max="28" value="0" />
               </div>
 
               <!-- CVT Manual Pulley Ratio Control (Mobilio) -->
