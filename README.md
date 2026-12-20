@@ -1,24 +1,18 @@
-# 3D Car Mechanics & Maintenance Lab (v3.0 Extreme CAD Workstation)
+# 3D Car Mechanics & Maintenance Lab (v4.0 Whole-Car CAD Workstation)
 
-Interactive **Three.js PBR CAD Cutaway Powertrain, Sub-Assembly Isolation Workstation, 3D Service Simulator & 4× Micron Loupe Per-KM Maintenance Web App** built to visualize how a 16-valve 4-stroke engine, **Continuously Variable Transmission (CVT)**, and **6-Speed Stepped Planetary Automatic (AT)** work down to individual fasteners, ball bearings, rocker arms, valve-body hydraulic worm-tracks, and Rzeppa CV balls inside two real reference vehicles:
+Interactive **Three.js PBR Whole-Car Mechanical Cutaway, Sub-Assembly Isolation Workstation & 4× Micron Loupe Per-KM Maintenance Web App** covering not just the 16-valve engine and CVT/6AT gearboxes, but **Hydraulic Engine & Transaxle Mounts, Cutaway Spherical Ball Joints & Hydro-Bushings, Brushless Electric Power Steering (EPS) & Rack-and-Pinion, and Full FWD/AWD Drivetrain & Wet/Dry Clutches** on two real reference vehicles:
 
-1. **2015 Honda Mobilio 1.5L (DD4)** — `L15Z1` SOHC 16-Valve i-VTEC (16 roller-finger rocker arms, center high-lift i-VTEC lobes & hydraulic spool solenoid ≥4,200 rpm) + **Honda Earth Dreams CVT** (`HCF-2` fluid, 32-vane cutaway torque converter w/ 1-way roller sprag stator + DNR input planetary + conical variator sheaves on 14-ball bearings & **220-element Bosch stamped steel push-belt** with dual maraging steel ring packs, ratios `2.526 – 0.408 : 1`, front 32-vane cross-drilled ventilated discs + cutaway rear drum brakes w/ star-wheel self-adjuster).
-2. **2014 Mazda CX-5 (KE SKYACTIV)** — `PE-VPS 2.0L / PY-VPS 2.5L` DOHC 16-Valve `13.0:1` direct-injection `SKYACTIV-G` (stepped vortex-cavity domed pistons, moly skirt patches, cam-driven `20 MPa` GDI HPFP + long `4-2-1` scavenging exhaust header) + **SKYACTIV-Drive `FW6A-EL` 6-Speed Automatic** (Blue `ATF-FZ`, multi-plate wet lock-up torque converter ≥10–12 km/h w/ nested coaxial damper springs + **Front Simple & Rear Compound Ravigneaux involute planetary gearsets** w/ meshing long/short pinions + **5 splined aluminum clutch drums (`C1–B2`)** w/ hydraulic apply pistons & illuminating CNC worm-track valve body, 4-wheel disc brakes).
+1. **2015 Honda Mobilio 1.5L (DD4)** — `L15Z1` SOHC 16V i-VTEC + **Earth Dreams CVT** (`HCF-2`, 32-vane sprag torque converter + wet multi-plate DNR forward/reverse clutches + **220-element Bosch push-belt** + cutaway dry diaphragm-spring manual clutch reference pod) + **RH Hydraulic Glycol Engine Mount & Rear Dogbone Torque Rod** + **Column Brushless EPS & Preloaded 24T Rack** + **Cutaway Lower/Tie-Rod Ball Joints** + **Equal-Length Carrier Bearing, Plunging 3-Roller Tripod Inner CV & Rzeppa 6-Ball Outer CV**.
+2. **2014 Mazda CX-5 (KE SKYACTIV)** — `SKYACTIV-G` DOHC 16V `13:1` GDI (`20 MPa` HPFP + `4-2-1` header) + **SKYACTIV-Drive `FW6A-EL` 6AT** (Blue `ATF-FZ`, multi-plate lock-up TC + compound Ravigneaux long/short pinions + 5 splined clutch drums & illuminating CNC worm-track valve body) + **Silicone-Fluid RH Mount & Torque Strut** + **SKYACTIV 15.5:1 Brushless EPS & Rack** + **Lower Control Arm Hydro-Bushings & Ball Joints** + **`i-ACTIV AWD` PTU Bevel Transfer, Prop-Shaft & Rear Electromagnetic Multi-Plate Clutch Coupling**.
 
 > **Live Web App (GitHub Pages):** https://rifkynhsp-byte.github.io/car-mechanics-3d-lab/
 
 ---
 
-## v3.0 Extreme CAD Workstation Capabilities
+## Whole-Car Interactive Simulators & Macro Cutaways
 
-- **PBR Metallic Studio IBL & Micro-Detail Bump Maps (`docs/js/pbr_materials.js`)**: `RoomEnvironment` specular reflections, 45° cross-hatch cylinder honing, sand-cast aluminum block grain, radial-lathed rotor/flywheel finish, and `InstancedMesh` M6/M10 hex flange bolt batches.
-- **Sub-Assembly Solo Isolation (`🔍 Isolate Selected Part`) & BOM Strip**: Isolate any of 10 mechanical sub-assemblies at 360° macro zoom, overlay technical **`📐 CAD Edges`**, animate internal **`💧 Oil & Coolant Flow`** (pressurized main oil gallery, 4 brass under-piston cooling oil squirters & water-jacket coolant loop), and trace **`⚡ Torque Power Path`**.
-- **Interactive Rack-and-Pinion Steering (`-28° ↔ +28°`) & Cutaway Rzeppa 6-Ball CV Joint**: Turn the steering rack to watch the helical pinion slide the toothed rack bar, articulate tie-rods & knuckles, and spin the 6 chrome torque balls inside the cutaway Rzeppa CV bell and 14-ball wheel hub bearing.
-- **4× Micron Microscope Loupe & OEM Torque Blueprints (`docs/js/wear_canvases.js`)**: High-DPI blueprints comparing `Fresh Spec (0 km)` vs `Current KM` with a 4× micron loupe inset and factory workshop bolt torque (`Nm`), socket sizes, and OEM part specs.
-
-## Run Locally
-
-```bash
-python -m http.server 8770 --directory docs
-# Open http://localhost:8770
-```
+- **Engine Mounts, Trans Mount & Dogbone Torque Rod**: 240°-cutaway RH fluid-filled hydraulic mount (rubber dome, upper/lower glycol chambers, brass inertia-track orifice plate & diaphragm), LH rubber trans mount, and lower rear pitch-stopper rod that **physically rock & flex** under throttle and `R ↔ D` torque reaction (and shudder visibly when worn past `80,000 km`).
+- **Rack-and-Pinion & Brushless Electric Power Steering (EPS)**: Live `14.5:1` cockpit steering wheel → cutaway torsion-bar torque sensor → copper-wound brushless EPS assist motor + helical worm & 32T white nylon reduction wheel + finned EPS ECU → dual Cardan U-joints → spring-loaded brass rack guide yoke → 24T sliding rack bar → cutaway accordion rack boots & inner axial ball joints.
+- **Cutaway Ball Joints, Hydro-Bushings & `±35 mm` Suspension Bump**: 240°-cutaway lower & outer tie-rod ball joints (chrome ball stud, blue PTFE socket, golden MoS₂ grease, translucent dust boot, castle nut & cotter pin) swiveling simultaneously across **`±28°` steering** and **`±35 mm` suspension travel**.
+- **The Drive & Clutch (`P · R · N · D` + Slip Test)**: Interactive Parking Pawl, CVT DNR Forward/Reverse wet clutches, Dry Diaphragm-Spring Manual Clutch Reference Pod (Mobilio), `i-ACTIV AWD` Rear Electromagnetic Multi-Plate Clutch (CX-5), cornering differential 4-bevel spider gears, intermediate shaft carrier bearing, plunging Tripod inner CV, and Rzeppa 6-ball outer CV.
+- **13 Per-KM Maintenance Blueprints (`0 – 200,000 km`)**: High-DPI side-by-side blueprints with **`4× µm` microscope wear loupes** and factory OEM bolt torque (`Nm`) specs.

@@ -89,6 +89,19 @@ function drawMicroscopeLoupe(ctx, lx, ly, r, visualType, ratio, isCVT) {
         ctx.beginPath(); ctx.arc(lx - 10 + (b * 7) % 20, ly - 9 + (b * 11) % 18, 2.6, 0, Math.PI * 2); ctx.stroke();
       }
     }
+  } else if (visualType === "engine_mount") {
+    ctx.fillStyle = "#1E293B";
+    ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+    ctx.strokeStyle = ratio >= 0.9 ? "#EF4444" : "#38BDF8";
+    ctx.lineWidth = ratio >= 0.9 ? 2.2 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(lx - r + 3, ly + 2); ctx.lineTo(lx - 3, ly - 4); ctx.lineTo(lx + 4, ly + 5); ctx.lineTo(lx + r - 3, ly - 2);
+    ctx.stroke();
+  } else if (visualType === "ball_joint" || visualType === "cv_clutch") {
+    ctx.fillStyle = ratio < 0.8 ? "#78350F" : "#271409";
+    ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+    ctx.fillStyle = ratio >= 0.95 ? "#9A3412" : "#F8FAFC";
+    ctx.beginPath(); ctx.arc(lx, ly + 4, 9, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.fillStyle = "#1E293B";
     ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
@@ -118,6 +131,10 @@ function workshopFooterSpec(visualType, isCVT) {
   if (visualType === "brake") return "SPEC: DOT 3/4 Dry BP ≥250°C (Replace >3% H₂O) · Pad Min Thickness 2.0 mm";
   if (visualType === "belt") return isCVT ? "OEM: 5PK1144 EPDM · Inspect L15Z1 Intake 0.17mm / Exh 0.28mm Lash @ 40k" : "OEM: 6PK965 + 3PK798 Stretch · Inspect KE Hydraulic Tensioner Boot Weep";
   if (visualType === "coolant") return isCVT ? "OEM: 4.65L Honda Type-2 Blue Premix · Silicate-Free P-OAT · Cap 1.1 bar" : "OEM: 6.8L Mazda FL22 Green Premix · 10yr/192k First Fill (DUE on 2014 KE!)";
+  if (visualType === "engine_mount") return isCVT ? "OEM: 50820-TE7 RH Hydraulic + 50890 Torque Rod · Bracket Bolts 54–64 Nm" : "OEM: KF59-39-060 Fluid RH Mount + KD53 Torque Strut · Torque 75–95 Nm";
+  if (visualType === "ball_joint") return isCVT ? "OEM: 51220-TE7 Ball Joint (49 Nm + Cotter) · Tie-Rod Nut 44 Nm + Toe Align" : "OEM: KD35-34-300/350 Arm · Pinch Bolt 52 Nm (Torque Bushings @ Ride Height!)";
+  if (visualType === "steering_eps") return isCVT ? "SPEC: Brushless Column EPS (No Fluid!) · Tie-Rod Jam Nut 44 Nm · Toe 0±2mm" : "SPEC: SKYACTIV Column EPS 15.5:1 · Inner Tie-Rod 85 Nm · Grease U-Spline";
+  if (visualType === "cv_clutch") return isCVT ? "SPEC: Tripod/Rzeppa MoS₂ Grease · 32mm Hub Nut 181 Nm · DNR Wet Clutch" : "SPEC: MoS₂ CV Boots · Hub Bolt 135 Nm · AWD PTU & Rear EM Clutch 80W-90";
   return isCVT ? "OEM: Dry Viscous / Cabin PM2.5 Element · Max ΔP Restriction < 2.5 kPa" : "OEM: PE07-13-3A0A / KD45-61-J6X · Tool-Free 2-Clip Service";
 }
 
@@ -324,6 +341,170 @@ export function drawWearComparisonCanvas(canvas, visualType, wearRatio, ageKm, i
       ctx.font = "600 9.1px Inter, sans-serif";
       ctx.fillStyle = ratio >= 1.0 ? "#FCA5A5" : "#7DD3FC";
       ctx.fillText(ratio === 0 ? "5.5 cSt Blue FZ · Clean Spool" : (ratio >= 1.0 ? "Clutch Silt · Sticky Linear Sol." : "Wide Lock-Up Friction OK"), ox + 10, bodyH - 7);
+      return;
+    }
+
+    if (visualType === "engine_mount") {
+      // Hydraulic Fluid-Filled Engine Mount Cutaway: Top Engine Bracket, Rubber Dome, Upper/Lower Glycol Chambers & Brass Orifice!
+      const sagPx = Math.min(13, ratio * 10);
+      const fluidCol = ratio < 0.85 ? "#0284C7" : "#171311";
+
+      // Chassis rail base
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(cx - 42, 114, 84, 10);
+      // Outer stamped mount canister
+      ctx.strokeStyle = "#94A3B8";
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(cx - 30, 62, 60, 52);
+
+      // Upper & Lower Glycol Hydraulic Chambers + Brass Orifice Plate
+      ctx.fillStyle = fluidCol;
+      ctx.globalAlpha = ratio >= 1.0 ? 0.35 : 0.80;
+      ctx.fillRect(cx - 27, 68 + sagPx * 0.5, 54, 18 - sagPx * 0.4);
+      ctx.fillRect(cx - 27, 94, 54, 16);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#F59E0B";
+      ctx.fillRect(cx - 28, 88, 23, 5);
+      ctx.fillRect(cx + 5, 88, 23, 5);
+
+      // Molded Vulcanized Rubber Isolator Cone + Top Aluminum Engine Bracket Stud
+      ctx.fillStyle = "#1E293B";
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, 34 + sagPx); ctx.lineTo(cx + 12, 34 + sagPx);
+      ctx.lineTo(cx + 30, 64); ctx.lineTo(cx - 30, 64);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#CBD5E1";
+      ctx.fillRect(cx - 18, 25 + sagPx, 36, 10);
+
+      if (ratio >= 0.9) {
+        // Red Tear Fissure in Rubber Dome + Leaked Dark Hydraulic Fluid on Chassis Rail!
+        ctx.strokeStyle = "#EF4444";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx - 24, 56); ctx.lineTo(cx - 6, 48 + sagPx); ctx.stroke();
+        ctx.fillStyle = "#09090B";
+        ctx.fillRect(cx + 28, 108, 16, 6);
+      }
+
+      ctx.font = "600 9.1px Inter, sans-serif";
+      ctx.fillStyle = ratio >= 1.0 ? "#FCA5A5" : "#6EE7B7";
+      ctx.fillText(ratio === 0 ? "0mm Sag · Glycol Damped" : (ratio >= 1.0 ? `Collapsed -${(sagPx * 0.9).toFixed(0)}mm · Leaking!` : `Sag -${(sagPx * 0.5).toFixed(1)}mm · Isolating`), ox + 10, bodyH - 7);
+      return;
+    }
+
+    if (visualType === "ball_joint") {
+      // Cutaway Spherical Ball Joint: Control Arm Socket, Blue PTFE Liner, Chrome Ball Stud, Grease & Dust Boot!
+      const playMm = (0.05 + ratio * 1.75).toFixed(2);
+      const torn = ratio >= 0.95;
+
+      // Control arm forged socket cup at bottom
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(cx - 28, 76, 56, 38);
+      // Blue PTFE bearing seat liner
+      ctx.strokeStyle = torn ? "#78350F" : "#0EA5E9";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx, 88, 19, 0.15, Math.PI - 0.15); ctx.stroke();
+
+      // Neoprene Dust Boot + Golden MoS2 Grease (or torn red gap & dry rust!)
+      ctx.fillStyle = torn ? "#291811" : "rgba(250, 204, 21, 0.55)";
+      ctx.beginPath(); ctx.ellipse(cx, 66, 26, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#1E293B";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, 66, 26, 14, 0, 0, Math.PI * 2); ctx.stroke();
+      if (torn) {
+        ctx.strokeStyle = "#EF4444";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(cx + 16, 60); ctx.lineTo(cx + 28, 70); ctx.stroke();
+      }
+
+      // Chrome Ball Head + Tapered Shank + Knuckle Ear & Castle Nut
+      ctx.fillStyle = torn ? "#9A3412" : "#F8FAFC";
+      ctx.beginPath(); ctx.arc(cx, 87 - (torn ? 3 : 0), 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(cx - 6, 34, 12, 46);
+      ctx.fillStyle = "#94A3B8";
+      ctx.fillRect(cx - 32, 38, 64, 13);
+      ctx.fillStyle = "#F59E0B";
+      ctx.fillRect(cx - 11, 25, 22, 11);
+
+      ctx.font = "600 9.1px Inter, sans-serif";
+      ctx.fillStyle = torn ? "#FCA5A5" : "#6EE7B7";
+      ctx.fillText(ratio === 0 ? "0.05mm Lash · Sealed Boot" : (torn ? `Torn Boot · ${playMm}mm Clunk!` : `${playMm}mm Play · Boot OK`), ox + 10, bodyH - 7);
+      return;
+    }
+
+    if (visualType === "steering_eps") {
+      // Toothed Steering Rack + Meshing Helical Pinion + Spring Preload Yoke + Accordion Rack Boot!
+      const torn = ratio >= 0.95;
+      // Sliding toothed rack bar horizontally
+      ctx.fillStyle = "#E2E8F0";
+      ctx.fillRect(ox + 16, 70, pw - 22, 14);
+      for (let tx = ox + 22; tx < cx + 10; tx += 7) {
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(tx, 66, 4, 5);
+      }
+      // Meshing brass helical pinion gear above rack + EPS worm motor badge
+      ctx.fillStyle = "#F59E0B";
+      ctx.beginPath(); ctx.arc(cx - 10, 52, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#06B6D4";
+      ctx.fillRect(cx - 34, 26, 48, 12);
+      ctx.fillStyle = "#041E2B";
+      ctx.font = "700 7.8px Inter, sans-serif";
+      ctx.fillText("EPS ASSIST", cx - 31, 35);
+
+      // Spring-loaded Rack Guide Yoke pushing up from below
+      ctx.fillStyle = torn ? "#EF4444" : "#10B981";
+      ctx.fillRect(cx - 22, 85 + (torn ? 3.5 : 0), 24, 7);
+      ctx.strokeStyle = "#CBD5E1";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let sy = 93; sy <= 114; sy += 4) ctx.lineTo(cx - 10 + (sy % 8 === 0 ? -6 : 6), sy);
+      ctx.stroke();
+
+      // Right-side Pleated Accordion Rack Boot
+      ctx.strokeStyle = torn ? "#EF4444" : "#475569";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let bx = cx + 14; bx <= ox + pw - 8; bx += 6) {
+        ctx.lineTo(bx, (Math.round(bx / 6) % 2 === 0) ? 58 : 96);
+      }
+      ctx.stroke();
+
+      ctx.font = "600 9.1px Inter, sans-serif";
+      ctx.fillStyle = torn ? "#FCA5A5" : "#7DD3FC";
+      ctx.fillText(ratio === 0 ? "Tight Yoke · Sealed Bellows" : (torn ? "Yoke Knock + Split Boot!" : "EPS & Rack Preload OK"), ox + 10, bodyH - 7);
+      return;
+    }
+
+    if (visualType === "cv_clutch") {
+      // Cutaway Rzeppa 6-Ball CV Joint & Accordion Boot + Multi-Plate Wet Drive Clutch!
+      const torn = ratio >= 0.95;
+      // Left: CV Bell + Chrome Torque Balls + Pleated Rubber CV Boot
+      ctx.fillStyle = "#334155";
+      ctx.beginPath(); ctx.arc(ox + 42, 68, 23, -Math.PI * 0.65, Math.PI * 0.65); ctx.lineTo(ox + 22, 68); ctx.closePath(); ctx.fill();
+      // MoS2 Grease + 3 visible Chrome CV Balls
+      ctx.fillStyle = torn ? "#1C1917" : "#A16207";
+      ctx.beginPath(); ctx.arc(ox + 42, 68, 16, 0, Math.PI * 2); ctx.fill();
+      [[ox + 42, 55], [ox + 51, 68], [ox + 42, 81]].forEach(([bx, by]) => {
+        ctx.fillStyle = torn ? "#EA580C" : "#F8FAFC";
+        ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+      // Accordion CV Boot on axle shaft
+      ctx.strokeStyle = torn ? "#EF4444" : "#64748B";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let kx = ox + 14; kx <= ox + 32; kx += 5) ctx.lineTo(kx, kx % 2 === 0 ? 54 : 82);
+      ctx.stroke();
+
+      // Right: Multi-Plate Drive Clutch Discs (CVT DNR / AWD EM Clutch)
+      for (let c = 0; c < 4; c++) {
+        ctx.fillStyle = "#CBD5E1";
+        ctx.fillRect(cx + 12 + c * 9, 42, 3.5, 52);
+        ctx.fillStyle = torn ? "#292524" : "#10B981";
+        ctx.fillRect(cx + 16.5 + c * 9, 45, 3.5, 46);
+      }
+
+      ctx.font = "600 9.1px Inter, sans-serif";
+      ctx.fillStyle = torn ? "#FCA5A5" : "#6EE7B7";
+      ctx.fillText(ratio === 0 ? "MoS₂ Packed · Crisp Clutch" : (torn ? "Split CV Boot · Clicking!" : "CV Boots & Clutch Intact"), ox + 10, bodyH - 7);
       return;
     }
 

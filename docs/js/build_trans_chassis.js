@@ -5,10 +5,11 @@
 import * as THREE from "three";
 import {
   makeInvoluteGear, makeHelicalSpring, makePipe, makeLathe,
-  makeCurvedVaneRotor, makeMultiPlateClutchPack, makeDetailedDiscBrake,
-  makeBallBearingCutaway, makeRzeppaCVJointCutaway, getBoschPushBeltElementGeo
+  makeCurvedVaneRotor, makeMultiPlateClutchPack,
+  makeBallBearingCutaway, getBoschPushBeltElementGeo
 } from "./cad_primitives.js";
 import { addBoltBatch, addCadEdges } from "./pbr_materials.js";
+import { buildMountsSteeringAndDrive } from "./build_mounts_steering_drive.js";
 
 export function buildTransAndChassis(ctx, isCVT) {
   const {
@@ -242,12 +243,14 @@ export function buildTransAndChassis(ctx, isCVT) {
   shiftArm.rotation.z = 0.25;
   transGrp.add(warmerPuck, warmerHose1, warmerHose2, shiftSelector, shiftArm);
 
-  // Parking Lock Notched Gear + Pivoting Steel Parking Pawl & Return Spring!
+    // Parking Lock Notched Gear + Pivoting Steel Parking Pawl & Return Spring!
   const parkGear = makeInvoluteGear({ radius: 0.105, thickness: 0.028, teeth: 12, toothDepth: 0.024, boreRadius: 0.046, material: matDarkSteel });
   parkGear.position.set(0.56, 0.04, isCVT ? 0.24 : 0);
   const parkPawl = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.14, 0.026), matChrome);
   parkPawl.position.set(0.56, 0.16, isCVT ? 0.31 : 0.07);
   parkPawl.rotation.x = -0.35;
+  state.parkPawl = parkPawl;
+  state.shiftArm = shiftArm;
   transGrp.add(parkGear, parkPawl);
 
   // 16-Bolt Lower Fluid Sump + Magnetic Drain Plug + Submerged Pickup Strainer
@@ -345,12 +348,21 @@ export function buildTransAndChassis(ctx, isCVT) {
     dnrSun.position.set(-0.54, 0.10, -0.22);
     const dnrRing = makeInvoluteGear({ radius: 0.148, thickness: 0.048, teeth: 32, toothDepth: 0.013, internal: true, cutawayArc: Math.PI * 1.48, material: matDarkSteel });
     dnrRing.position.set(-0.54, 0.10, -0.22);
+    const fwdFMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, roughness: 0.4 });
+    const revFMat = new THREE.MeshStandardMaterial({ color: 0x92400e, emissive: 0x000000, roughness: 0.4 });
     const fwdClutch = makeMultiPlateClutchPack({
-      outerR: 0.158, innerR: 0.11, plates: 5, spacing: 0.011, withDrum: true,
-      steelMat: matChrome, frictionMat: matCopper, drumMat: matAlum
+      outerR: 0.158, innerR: 0.11, plates: 6, spacing: 0.0105, withDrum: true,
+      steelMat: matChrome, frictionMat: fwdFMat, drumMat: matAlum
     });
     fwdClutch.group.position.set(-0.42, 0.10, -0.22);
-    transGrp.add(dnrSun, dnrRing, fwdClutch.group);
+    const revBrake = makeMultiPlateClutchPack({
+      outerR: 0.195, innerR: 0.155, plates: 4, spacing: 0.0105, withDrum: false,
+      steelMat: matChrome, frictionMat: revFMat
+    });
+    revBrake.group.position.set(-0.54, 0.10, -0.22);
+    state.cvtFwdClutch = { discs: fwdClutch.discs, fMat: fwdFMat };
+    state.cvtRevBrake = { discs: revBrake.discs, fMat: revFMat };
+    transGrp.add(dnrSun, dnrRing, fwdClutch.group, revBrake.group);
 
     const matSheave = matBrushedSteel || new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.94, roughness: 0.14, side: THREE.DoubleSide });
     const sheaveProfileL = [[0.046, 0.0], [0.278, -0.076], [0.278, -0.106], [0.195, -0.115], [0.195, -0.185], [0.046, -0.185]];
@@ -534,266 +546,8 @@ export function buildTransAndChassis(ctx, isCVT) {
     addPin(transGrp, new THREE.Vector3(0.02, 0.48, 0), "Ravigneaux Planetary & 5 Clutch Drums (ATF-FZ)", "transmission");
   }
 
-  // ==================== 4. RACK-AND-PINION STEERING, RZEPPA 6-BALL CV JOINT, HUB BEARINGS & BRAKES ====================
-  const axleGrp = regGroup("brakes", "Steering Rack, CV Joint & Brakes", new THREE.Vector3(1.56, -0.38, 0), new THREE.Vector3(1.48, -0.32, 0), "brakes");
-
-  // Hydroformed Tubular Front Subframe + Anti-Roll Sway Bar + Drop Links
-  const subframe = makePipe([[-0.18, -0.18, -0.82], [-0.08, -0.22, 0], [-0.18, -0.18, 0.82]], 0.036, matDarkSteel, 28, 12);
-  const swayBar = makePipe([[0.12, -0.06, -0.96], [0.16, -0.14, -0.68], [0.16, -0.14, 0.68], [0.12, -0.06, 0.96]], 0.015, new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.3 }), 32, 8);
-  axleGrp.add(subframe, swayBar);
-
-  // Cutaway Rack-and-Pinion Steering Gear + Sliding Toothed Rack Bar + Angled Steering Column & Pinion!
-  const rackHousing = makeLathe([[0.032, -0.58], [0.044, -0.58], [0.044, 0.58], [0.032, 0.58]], matCastAlum, {
-    segments: 24, phiStart: 0.5, phiLength: Math.PI * 1.35
-  });
-  rackHousing.rotation.x = Math.PI / 2;
-  rackHousing.position.set(-0.24, -0.06, 0);
-
-  state.steeringRackBar = new THREE.Group();
-  state.steeringRackBar.position.set(-0.24, -0.06, 0);
-  const rackRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.56, 18), matChrome);
-  rackRod.rotation.x = Math.PI / 2;
-  state.steeringRackBar.add(rackRod);
-  // Machined rack gear teeth visible through cutaway window!
-  for (let rt = -10; rt <= 10; rt++) {
-    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.016, 0.011), matDarkSteel);
-    tooth.position.set(-0.022, 0.014, 0.24 + rt * 0.019);
-    state.steeringRackBar.add(tooth);
-  }
-
-  // Helical Steering Column Shaft + Universal U-Joint + Meshing Pinion Gear!
-  state.steeringPinion = new THREE.Group();
-  state.steeringPinion.position.set(-0.27, -0.03, 0.24);
-  state.steeringPinion.rotation.z = 0.62;
-  const pGear = makeInvoluteGear({ radius: 0.032, thickness: 0.036, teeth: 10, toothDepth: 0.008, boreRadius: 0.012, material: matBrass });
-  pGear.rotation.z = Math.PI / 2;
-  const colShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.52, 14), matChrome);
-  colShaft.position.y = 0.26;
-  state.steeringPinion.add(pGear, colShaft);
-  axleGrp.add(rackHousing, state.steeringRackBar, state.steeringPinion);
-
-  // Rotating 64-Tooth Final Drive Ring Gear + Bolted Open Differential Cage + 4 Bevel Spider Gears + Inner Axle Shafts!
-  state.diffRotGroup = new THREE.Group();
-  const ringGear = makeInvoluteGear({
-    radius: 0.225, thickness: 0.044, teeth: 64, toothDepth: 0.014, boreRadius: 0.115,
-    lighteningHoles: 8, material: matDarkSteel
-  });
-  ringGear.rotation.y = Math.PI / 2;
-  ringGear.position.z = -0.08;
-  const diffBolts = [];
-  for (let db = 0; db < 8; db++) {
-    const da = (db / 8) * Math.PI * 2;
-    diffBolts.push({ pos: [Math.cos(da) * 0.14, Math.sin(da) * 0.14, -0.055], dir: [0, 0, 1], scale: 0.75 });
-  }
-  addBoltBatch(state.diffRotGroup, diffBolts, matChrome);
-  state.diffRotGroup.add(ringGear);
-
-  const diffCage = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.19, 22, 1, true), matCastAlum);
-  diffCage.rotation.x = Math.PI / 2;
-  state.diffRotGroup.add(diffCage);
-  [[0, 0.072, 0, Math.PI / 2], [0, -0.072, 0, -Math.PI / 2], [0, 0, 0.066, 0], [0, 0, -0.066, Math.PI]].forEach(([gx, gy, gz, rx]) => {
-    const bg = new THREE.Mesh(new THREE.ConeGeometry(0.050, 0.036, 16), matBrass);
-    bg.position.set(gx, gy, gz);
-    bg.rotation.x = rx;
-    state.diffRotGroup.add(bg);
-    state.spiderGears.push(bg);
-  });
-
-  // Inner Axle Half-Shafts (from diff out to outer CV joints at z = ±0.98)
-  const innerHalfShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.94, 20), matDarkSteel);
-  innerHalfShaft.rotation.x = Math.PI / 2;
-  state.diffRotGroup.add(innerHalfShaft);
-
-  // Inner Tripod CV Joint Boots at z = ±0.24
-  const bootPts = [];
-  for (let b = 0; b <= 12; b++) {
-    const r = b === 0 ? 0.028 : (b === 12 ? 0.068 : (b % 2 === 0 ? 0.045 : 0.064));
-    bootPts.push([r, (b / 12) * 0.13]);
-  }
-  [-1, 1].forEach(zSign => {
-    const bootIn = makeLathe(bootPts, matRubber, { segments: 24 });
-    bootIn.rotation.x = zSign > 0 ? Math.PI / 2 : -Math.PI / 2;
-    bootIn.position.z = zSign * 0.24;
-    state.diffRotGroup.add(bootIn);
-  });
-  axleGrp.add(state.diffRotGroup);
-
-  // Left & Right Articulating Steering Knuckles, Cutaway Rzeppa 6-Ball CV Joint, 14-Ball Hub Bearing, Coilover Struts & Brakes!
-  const matSpring = new THREE.MeshStandardMaterial({ color: isCVT ? 0x3b82f6 : 0xef4444, metalness: 0.45, roughness: 0.30 });
-  const coilGeo = makeHelicalSpring({ radius: 0.082, wireRadius: 0.0135, turns: 5.5, height: 0.42, tubularSegments: 80, material: matSpring }).geometry;
-
-  [-1, 1].forEach(zSign => {
-    const armA = makePipe([[-0.16, -0.18, zSign * 0.42], [0.0, -0.14, zSign * 1.02], [0.16, -0.18, zSign * 0.46]], 0.022, matDarkSteel, 20, 10);
-    const strutGrp = new THREE.Group();
-    strutGrp.position.set(0.0, 0.36, zSign * 0.98);
-    strutGrp.rotation.x = -zSign * 0.14;
-    const damperBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.38, 18), matDarkSteel);
-    damperBody.position.y = -0.18;
-    const pistonRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 16), matChrome);
-    pistonRod.position.y = 0.12;
-    const bumpStop = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 0.065, 14), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 }));
-    bumpStop.position.y = 0.22;
-    const coil = new THREE.Mesh(coilGeo, matSpring);
-    coil.position.y = 0.12;
-    const topMount = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.032, 20), matDarkSteel);
-    topMount.position.y = 0.35;
-    addBoltBatch(strutGrp, [
-      { pos: [0.072, 0.368, 0], scale: 0.72 },
-      { pos: [-0.04, 0.368, 0.062], scale: 0.72 },
-      { pos: [-0.04, 0.368, -0.062], scale: 0.72 }
-    ], matChrome);
-    strutGrp.add(damperBody, pistonRod, bumpStop, coil, topMount);
-    axleGrp.add(armA, strutGrp);
-
-    // Steering Tie-Rod connecting Rack Bar to Steerable Knuckle Arm
-    const tieRod = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.35, 10), matChrome);
-    tieRod.rotation.x = Math.PI / 2;
-    tieRod.position.set(-0.18, -0.055, zSign * 0.88);
-    axleGrp.add(tieRod);
-    state.tieRods.push({ mesh: tieRod, zSign });
-
-    // Steerable Upright Pivot at (0, 0, zSign * 1.12) — rotates around Y when user steers!
-    const steerPivot = new THREE.Group();
-    steerPivot.position.set(0, 0, zSign * 1.12);
-    axleGrp.add(steerPivot);
-    state.steerPivots.push(steerPivot);
-
-    // Cast-Iron Steering Knuckle + Cutaway 14-Ball Wheel Hub Bearing!
-    const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.055, 22), matCastAlum);
-    knuckle.rotation.x = Math.PI / 2;
-    knuckle.position.z = -zSign * 0.04;
-    const hubBearing = makeBallBearingCutaway({
-      innerR: 0.046, outerR: 0.088, width: 0.036, balls: 14, axisZ: true,
-      matRace: matDarkSteel, matBall: matChrome, matCage: matBrass
-    });
-    hubBearing.position.z = -zSign * 0.036;
-    steerPivot.add(knuckle, hubBearing);
-
-    // Rotating Wheel/Rotor/CV-Bell Assembly inside the Steerable Knuckle!
-    const wheelSpin = new THREE.Group();
-    steerPivot.add(wheelSpin);
-    state.wheelSpinGroups.push(wheelSpin);
-
-    if (zSign > 0) {
-      // Front-facing (+Z) corner gets the FULL Cutaway Rzeppa 6-Ball Constant Velocity (CV) Joint!
-      const cv = makeRzeppaCVJointCutaway({
-        radius: 0.092, matOuter: matDarkSteel, matInner: matBrass, matBall: matChrome, matBoot: matRubber
-      });
-      cv.group.position.z = -0.085;
-      wheelSpin.add(cv.group);
-      state.cvJointBalls = cv.balls;
-    } else {
-      const bootOut = makeLathe(bootPts, matRubber, { segments: 22 });
-      bootOut.rotation.x = -Math.PI / 2;
-      bootOut.position.z = 0.06;
-      wheelSpin.add(bootOut);
-    }
-
-    // 32-Vane Cross-Drilled Ventilated Rotor (radial-brushed metal!) + Cutaway Twin-Piston Hydraulic Caliper!
-    const rotorMat = (matBrushedSteel ? matBrushedSteel.clone() : new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.90, roughness: 0.20 }));
-    state.rotorMats.push(rotorMat);
-    const brake = makeDetailedDiscBrake({
-      radius: 0.30, thickness: 0.038, ventilated: true,
-      caliperColor: isCVT ? 0x2563eb : 0xdc2626,
-      metalMat: rotorMat, darkMat: matDarkSteel, chromeMat: matChrome
-    });
-    tagPickable(brake.calGrp.children[0], "brakes");
-    tagPickable(brake.rotorGrp.children[0], "brakes");
-    wheelSpin.add(brake.rotorGrp);
-    steerPivot.add(brake.calGrp); // Caliper steers with knuckle!
-    state.frontPads.push({ outer: brake.padOuter, inner: brake.padInner, baseZ: 0.038 * 0.62 });
-
-    // Translucent 5-Twin-Spoke Alloy Rim + Brass Schrader Valve Stem + Sculpted Radial Tire!
-    const wheelGrp = new THREE.Group();
-    wheelGrp.position.z = zSign * 0.045;
-    const rimMat = new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, metalness: 0.88, roughness: 0.18, transparent: true, opacity: 0.34, depthWrite: false });
-    const rimBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 36, 1, true), rimMat);
-    rimBarrel.rotation.x = Math.PI / 2;
-    wheelGrp.add(rimBarrel);
-    for (let sp = 0; sp < 5; sp++) {
-      const a = (sp / 5) * Math.PI * 2;
-      [-0.08, 0.08].forEach(da => {
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.28, 0.022), rimMat);
-        spoke.position.set(Math.cos(a + da) * 0.19, Math.sin(a + da) * 0.19, zSign * 0.08);
-        spoke.rotation.z = a + da - Math.PI / 2;
-        wheelGrp.add(spoke);
-      });
-    }
-    const valveStem = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.034, 8), matBrass);
-    valveStem.position.set(0, -0.31, zSign * 0.08);
-    const tireMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.88, transparent: true, opacity: 0.28, depthWrite: false });
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.105, 16, 40), tireMat);
-    wheelGrp.add(valveStem, tire);
-    wheelSpin.add(wheelGrp);
-  });
-
-  // ==================== 5. REAR BRAKE ARCHITECTURE POD (CUTAWAY DRUM w/ STAR ADJUSTER vs REAR SOLID DISC) ====================
-  const rearBrakePod = new THREE.Group();
-  rearBrakePod.position.set(0.68, 0.02, 0.96);
-  if (isCVT) {
-    const backPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.016, 32), matDarkSteel);
-    backPlate.rotation.x = Math.PI / 2;
-    backPlate.position.z = -0.04;
-    const drumCut = tagPickable(makeLathe([[0.08, -0.04], [0.238, -0.04], [0.238, 0.048], [0.218, 0.048]], matCastAlum, {
-      segments: 32, phiLength: Math.PI * 1.08
-    }), "brakes");
-    drumCut.rotation.x = Math.PI / 2;
-
-    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.82 });
-    const makeShoe = (a0, a1) => {
-      const sh = new THREE.Shape();
-      for (let i = 0; i <= 14; i++) {
-        const a = a0 + (i / 14) * (a1 - a0);
-        const p = [Math.cos(a) * 0.212, Math.sin(a) * 0.212];
-        if (i === 0) sh.moveTo(p[0], p[1]); else sh.lineTo(p[0], p[1]);
-      }
-      for (let i = 14; i >= 0; i--) {
-        const a = a0 + (i / 14) * (a1 - a0);
-        sh.lineTo(Math.cos(a) * 0.175, Math.sin(a) * 0.175);
-      }
-      sh.closePath();
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.042, bevelEnabled: false });
-      g.translate(0, 0, -0.021);
-      return new THREE.Mesh(g, shoeMat);
-    };
-    state.drumShoeR = makeShoe(-1.15, 1.15);
-    state.drumShoeL = makeShoe(Math.PI - 1.15, Math.PI + 1.15);
-
-    // Top Dual-Piston Hydraulic Wheel Cylinder + Rubber Dust Boots
-    const wheelCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.098, 16), matAlum);
-    wheelCyl.rotation.z = Math.PI / 2;
-    wheelCyl.position.set(0, 0.175, 0);
-    const wcPistons = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.135, 12), matChrome);
-    wcPistons.rotation.z = Math.PI / 2;
-    wcPistons.position.set(0, 0.175, 0);
-
-    // Upper & Lower Helical Shoe Return Springs + Brass Star-Wheel Self-Adjuster Screw + Hold-Down Springs!
-    const retSpringTop = makeHelicalSpring({ radius: 0.013, wireRadius: 0.0028, turns: 8, height: 0.16, tubularSegments: 48, material: matChrome });
-    retSpringTop.rotation.z = Math.PI / 2;
-    retSpringTop.position.set(0, 0.115, 0.01);
-    const retSpringBot = makeHelicalSpring({ radius: 0.011, wireRadius: 0.0024, turns: 7, height: 0.14, tubularSegments: 42, material: matChrome });
-    retSpringBot.rotation.z = Math.PI / 2;
-    retSpringBot.position.set(0, -0.155, 0.01);
-
-    const starAdjuster = new THREE.Group();
-    starAdjuster.position.set(0, 0.072, -0.01);
-    const adjRod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 10), matBrass);
-    adjRod.rotation.z = Math.PI / 2;
-    const starWheel = makeInvoluteGear({ radius: 0.022, thickness: 0.008, teeth: 14, toothDepth: 0.005, boreRadius: 0.008, material: matBrass });
-    starWheel.position.x = 0.025;
-    starAdjuster.add(adjRod, starWheel);
-
-    rearBrakePod.add(backPlate, drumCut, state.drumShoeL, state.drumShoeR, wheelCyl, wcPistons, retSpringTop, retSpringBot, starAdjuster);
-  } else {
-    const rearDisc = makeDetailedDiscBrake({
-      radius: 0.23, thickness: 0.024, ventilated: false,
-      caliperColor: 0xdc2626, metalMat: matBrushedSteel || matChrome, darkMat: matDarkSteel, chromeMat: matChrome
-    });
-    rearBrakePod.add(rearDisc.rotorGrp, rearDisc.calGrp);
-    state.rearCalPad = rearDisc.padOuter;
-  }
-  axleGrp.add(rearBrakePod);
-  addPin(axleGrp, new THREE.Vector3(0.05, 0.44, 1.02), isCVT ? "Rzeppa CV, Rack & Drum/Disc Brakes" : "Rzeppa CV, Rack & 4-Wheel Discs", "brakes");
+  // ==================== 4. ENGINE MOUNTS, EPS POWER STEERING, BALL JOINTS, DRIVETRAIN/CLUTCH & BRAKES ====================
+  Object.assign(state, buildMountsSteeringAndDrive(ctx, isCVT));
 
   return state;
 }

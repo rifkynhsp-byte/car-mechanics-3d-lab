@@ -52,21 +52,44 @@ const PART_INFO = {
   transmission: {
     title: "Transmission Core (CVT Variator vs 6-Speed Planetary AT)",
     how: "Multiplies engine torque for launch and lowers engine RPM at highway cruise.",
-    diff: "2015 Mobilio CVT squeezes conical steel pulleys on a segmented steel push-belt in HCF-2 oil (infinite stepless ratios 2.53–0.41). 2014 CX-5 6AT locks compound planetary gearsets via 5 multi-plate clutches in Blue ATF-FZ (6 crisp mechanical steps 3.55–0.60)."
+    diff: "2015 Mobilio CVT squeezes conical steel pulleys on a 220-element steel push-belt in HCF-2 oil (infinite stepless ratios 2.53–0.41). 2014 CX-5 6AT locks compound Ravigneaux planetary gearsets via 5 multi-plate clutches in Blue ATF-FZ (6 crisp mechanical steps 3.55–0.60)."
+  },
+  engine_mounts: {
+    title: "Hydraulic Engine Mount, LH Trans Mount & Dogbone Torque Rod",
+    how: "Suspends the vibrating engine & gearbox on the chassis rails: the fluid-filled Right Hydraulic Mount pumps glycol damping fluid through a brass orifice to cancel idle shake, while the Lower Rear Dogbone Torque Rod stops the engine pitching back and forth when you hit throttle or shift R ↔ D!",
+    diff: "Mobilio RH hydraulic mount (50820-TE7) + torque rod commonly sag/crack at 60–85k km (cabin shakes in D + AC ON). CX-5 KE uses a silicone-fluid RH mount (KF59-39-060) next to the coolant tank that leaks dark fluid when torn."
+  },
+  steering_sys: {
+    title: "Rack-and-Pinion & Brushless Electric Power Steering (EPS)",
+    how: "Turning the steering wheel twists an internal Torsion-Bar Torque Sensor. The EPS ECU drives a Brushless DC Assist Motor spinning a steel worm & 32-tooth nylon reduction wheel on the column, multiplying torque through Dual Cardan U-Joints into the helical pinion and 24-tooth sliding steering rack!",
+    diff: "Neither car uses hydraulic PS oil! Both use speed-sensitive Column Brushless EPS (lightest at 0 km/h parking, firm at 100 km/h). Watch for rough-road rattle from a worn spring-loaded rack guide yoke or torn accordion rack boots."
+  },
+  ball_joints: {
+    title: "Cutaway Ball Joints, Control Arm Hydro-Bushings & Coilover Struts",
+    how: "A polished spherical chrome ball stud swivels inside a blue PTFE/acetal polymer socket packed with MoS₂ grease and sealed by a neoprene dust boot — allowing the steering knuckle to steer ±28° left/right AND bounce ±35 mm up/down over potholes simultaneously!",
+    diff: "Once a dust boot splits, water washes out grease and rust creates >1.5 mm axial play ('gluduk-gluduk' clunk over speed bumps). On 2014 CX-5 KE, inspect the large rear vertical lower-arm compliance hydro-bushing around 70–90k km."
+  },
+  drivetrain_clutch: {
+    title: "The Drive & Clutch: Wet/Dry Clutches, Final Drive, Carrier Bearing & Tripod/Rzeppa CVs",
+    how: "Connects gearbox torque to the road: 64T Final-Drive Ring Gear → 4 Brass Differential Spider Bevel Gears (letting outer wheels spin faster in corners!) → Equal-length Right Intermediate Carrier Bearing → Plunging 3-Roller Tripod Inner CVs → Steel Half-Shafts → 6-Ball Rzeppa Outer CVs!",
+    diff: "Mobilio 3D scene includes a cutaway Dry Diaphragm-Spring Manual Clutch Reference Pod alongside its internal Wet Multi-Plate DNR Forward/Reverse Clutch. CX-5 shows its i-ACTIV AWD PTU Bevel Transfer + Prop Shaft + Rear Electromagnetic Multi-Plate Clutch Pack!"
   },
   brakes: {
-    title: "Differential, Axles & Hydraulic Brakes",
-    how: "Final drive ring gear multiplies gearbox torque and splits it to left/right CV half-shafts. Pressing the brake pedal pushes DOT 3/4 hydraulic fluid to clamp friction pads onto spinning rotors.",
-    diff: "2015 Mobilio uses Front Ventilated Discs + Rear Drum brakes. 2014 CX-5 uses 4-Wheel Disc brakes (ventilated front, solid rear)."
+    title: "14-Ball Wheel Hub Bearings, Cutaway Hydraulic Calipers & Drum/Disc Brakes",
+    how: "Pressing the brake pedal forces DOT 3/4 hydraulic fluid behind twin chrome caliper pistons (or drum wheel-cylinder pistons), clamping friction pads onto cross-drilled 32-vane ventilated rotors to convert kinetic energy into heat.",
+    diff: "2015 Mobilio uses Front Ventilated Discs + Rear Leading-Trailing Drum brakes (with star-wheel self-adjuster). 2014 CX-5 uses 4-Wheel Disc brakes."
   }
 };
 
 const STATE = {
   carId: "mobilio_2015",
+  shiftRange: "D",
   speedKmh: 45,
   throttlePct: 35,
+  clutchPct: 0,
   brakePct: 0,
   steerDeg: 0,
+  bumpMm: 0,
   manualCvt: false,
   manualCvtRatio: 1.45,
   manualAt: false,
@@ -175,31 +198,51 @@ function computeKinematicsForCar(carId, speedKmh, throttlePct) {
 function syncSimulation() {
   const v = currentVehicle();
   const k = computeKinematicsForCar(STATE.carId, STATE.speedKmh, STATE.throttlePct);
+  const inNeutralOrPark = STATE.shiftRange === "P" || STATE.shiftRange === "N";
+  const clutchSlip = STATE.clutchPct / 100;
+  const effRpm = inNeutralOrPark
+    ? currentVehicle().specs.idleRpm + STATE.throttlePct * 32
+    : Math.min(currentVehicle().specs.redlineRpm, k.rpm + clutchSlip * STATE.throttlePct * 24);
+  const effGearNum = STATE.shiftRange === "P" || STATE.shiftRange === "N"
+    ? 0
+    : (STATE.shiftRange === "R" ? -1 : k.gearNum);
 
   if (STATE.scene3d) {
-    STATE.scene3d.engineRpm = k.rpm;
-    STATE.scene3d.outputRpm = k.wheelRpm * 2.2;
+    STATE.scene3d.shiftRange = STATE.shiftRange;
+    STATE.scene3d.clutchPedalPct = STATE.clutchPct;
+    STATE.scene3d.suspensionBumpMm = STATE.bumpMm;
+    STATE.scene3d.engineRpm = effRpm;
+    STATE.scene3d.outputRpm = inNeutralOrPark ? 0 : k.wheelRpm * 2.2;
     STATE.scene3d.currentRatio = Math.max(0.4, k.ratio || 1.0);
-    STATE.scene3d.activeGear = k.gearNum;
-    STATE.scene3d.isLockedUp = k.locked;
+    STATE.scene3d.activeGear = effGearNum;
+    STATE.scene3d.isLockedUp = !inNeutralOrPark && STATE.shiftRange === "D" && STATE.clutchPct < 20 && k.locked;
     STATE.scene3d.throttlePct = STATE.throttlePct;
     STATE.scene3d.brakePressure = STATE.brakePct;
     STATE.scene3d.steeringDeg = STATE.steerDeg;
   }
 
-  const vtecOn = STATE.carId === "mobilio_2015" && k.rpm >= 4200;
-  $("hudRpm").innerHTML = `${fmt(k.rpm)} <span style="font-size:11px;color:#94A3B8;">rpm</span>`;
+  const vtecOn = STATE.carId === "mobilio_2015" && effRpm >= 4200;
+  $("hudRpm").innerHTML = `${fmt(effRpm)} <span style="font-size:11px;color:#94A3B8;">rpm</span>`;
   $("hudEngineCode").textContent = STATE.carId === "mobilio_2015"
     ? (vtecOn ? "L15Z1 · i-VTEC HIGH CAM ✓" : "L15Z1 1.5L i-VTEC")
     : "SKYACTIV-G 13:1 DOHC GDI";
   $("hudEngineCode").style.color = vtecOn ? "#34D399" : "";
-  $("hudRatioTitle").textContent = STATE.carId === "mobilio_2015" ? "CVT Pulley Ratio" : "6AT Active Gear";
-  $("hudRatio").textContent = STATE.carId === "mobilio_2015" ? `${k.ratio.toFixed(2)} : 1` : `${k.gear} (${k.ratio.toFixed(2)})`;
-  $("hudGearSub").textContent = k.clutchesTxt;
-  $("hudSpeed").innerHTML = `${fmt(STATE.speedKmh)} <span style="font-size:11px;color:#94A3B8;">km/h</span>`;
-  $("hudWheelRpm").textContent = `Wheel ${fmt(k.wheelRpm)} rpm`;
-  $("hudLockup").textContent = STATE.speedKmh < 2 ? "IDLE STANDBY" : (k.locked ? "LOCKED 1:1 ✓" : "FLUID TORQUE ×");
-  $("hudLockup").style.color = k.locked ? "#10B981" : "#F59E0B";
+  $("hudRatioTitle").textContent = STATE.carId === "mobilio_2015" ? "Shift & CVT Ratio" : "Shift & 6AT Gear";
+  $("hudRatio").textContent = STATE.shiftRange === "P" ? "P (PAWL LOCK)"
+    : (STATE.shiftRange === "N" ? "N (OPEN)"
+      : (STATE.shiftRange === "R" ? "R (REVERSE)"
+        : (STATE.carId === "mobilio_2015" ? `D · ${k.ratio.toFixed(2)}:1` : `${k.gear} (${k.ratio.toFixed(2)})`)));
+  $("hudGearSub").textContent = STATE.shiftRange === "P" ? "Parking Pawl Engaged · Clutches Open"
+    : (STATE.shiftRange === "N" ? "All Forward/Reverse Clutches Open"
+      : (STATE.shiftRange === "R" ? (STATE.carId === "mobilio_2015" ? "DNR Reverse Wet Brake Clamped" : "Reverse: C3 + B2 Clamped")
+        : (STATE.clutchPct > 45 ? `Clutch Disengaged (${STATE.clutchPct}%)` : k.clutchesTxt)));
+  const effSpd = inNeutralOrPark || STATE.clutchPct >= 80 ? 0 : STATE.speedKmh;
+  $("hudSpeed").innerHTML = `${fmt(effSpd)} <span style="font-size:11px;color:#94A3B8;">km/h</span>`;
+  $("hudWheelRpm").textContent = `Wheel ${fmt(inNeutralOrPark ? 0 : k.wheelRpm * Math.max(0, 1 - STATE.clutchPct / 80))} rpm`;
+  $("hudLockup").textContent = STATE.shiftRange === "P" ? "PARK LOCKED"
+    : (inNeutralOrPark || STATE.clutchPct > 45 ? "CLUTCH OPEN"
+      : (STATE.speedKmh < 2 ? "IDLE CREEP" : (k.locked && STATE.shiftRange === "D" ? "LOCKED 1:1 ✓" : "FLUID TORQUE ×")));
+  $("hudLockup").style.color = (k.locked && STATE.shiftRange === "D" && STATE.clutchPct <= 20) ? "#10B981" : "#F59E0B";
   $("hudFluidName").textContent = STATE.carId === "mobilio_2015" ? "Honda HCF-2 Fluid" : "Mazda Blue ATF-FZ";
 
   $("activeClutchesNote").textContent = k.clutchesTxt;
@@ -675,11 +718,48 @@ function init() {
     $("valBrake").textContent = `${STATE.brakePct}%`;
     syncSimulation();
   });
+  document.querySelectorAll("#rangeButtons .gear-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      STATE.shiftRange = btn.dataset.r;
+      document.querySelectorAll("#rangeButtons .gear-btn").forEach(b => b.classList.toggle("active", b === btn));
+      const rangeDescs = {
+        P: "P · Parking Pawl Locked",
+        R: "R · Reverse Clutch Engaged",
+        N: "N · Neutral (Clutches Open)",
+        D: "D · Forward Drive Engaged"
+      };
+      $("valRange").textContent = rangeDescs[STATE.shiftRange];
+      if (STATE.carId === "cx5_2014" && (STATE.shiftRange === "R" || STATE.shiftRange === "N")) {
+        STATE.manualAt = true;
+        $("chkManualAt").checked = true;
+        STATE.manualAtGear = STATE.shiftRange === "R" ? -1 : 0;
+      } else if (STATE.carId === "cx5_2014" && STATE.shiftRange === "D" && STATE.manualAtGear <= 0) {
+        STATE.manualAt = false;
+        $("chkManualAt").checked = false;
+        STATE.manualAtGear = 1;
+      }
+      syncSimulation();
+    });
+  });
+  $("rngClutch").addEventListener("input", e => {
+    STATE.clutchPct = parseInt(e.target.value, 10);
+    $("valClutch").textContent = STATE.clutchPct === 0
+      ? "0% (Clamped)"
+      : (STATE.clutchPct >= 75 ? `${STATE.clutchPct}% (Open)` : `${STATE.clutchPct}% (Slipping)`);
+    syncSimulation();
+  });
+  $("rngBump").addEventListener("input", e => {
+    STATE.bumpMm = parseInt(e.target.value, 10);
+    $("valBump").textContent = STATE.bumpMm === 0
+      ? "0 mm Ride"
+      : `${STATE.bumpMm > 0 ? "+" : ""}${STATE.bumpMm} mm ${STATE.bumpMm > 0 ? "Bump" : "Rebound"}`;
+    syncSimulation();
+  });
   $("rngSteer").addEventListener("input", e => {
     STATE.steerDeg = parseInt(e.target.value, 10);
     $("valSteer").textContent = STATE.steerDeg === 0
       ? "0° Straight"
-      : `${Math.abs(STATE.steerDeg)}° ${STATE.steerDeg < 0 ? "Left" : "Right"}`;
+      : `${Math.abs(STATE.steerDeg)}° ${STATE.steerDeg < 0 ? "Left" : "Right"} (Wheel ${Math.round(Math.abs(STATE.steerDeg) * 14.5)}°)`;
     syncSimulation();
   });
 

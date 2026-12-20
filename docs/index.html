@@ -24,8 +24,8 @@
       <div class="brand">
         <div class="brand-logo">3D</div>
         <div>
-          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab <span class="badge green" style="margin-left:6px;">v3.0 Extreme CAD</span></div>
-          <div class="brand-sub">16V Rockers &amp; 64-Link Chain · 32-Vane Sprag TC · 220-Element CVT vs Ravigneaux 6AT · Rzeppa CV &amp; 4× Micron Loupes</div>
+          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab <span class="badge green" style="margin-left:6px;">v4.0 Whole-Car CAD</span></div>
+          <div class="brand-sub">Hydraulic Engine Mounts · Cutaway Ball Joints · Brushless EPS &amp; Rack Steer · Wet/Dry Clutches &amp; CV/AWD Drive</div>
         </div>
       </div>
 
@@ -41,8 +41,8 @@
       </div>
 
       <nav class="nav-tabs" id="navTabs">
-        <button class="tab-btn active" data-tab="lab">1. 3D Powertrain &amp; Explode</button>
-        <button class="tab-btn" data-tab="trans">2. CVT vs 6-Speed AT</button>
+        <button class="tab-btn active" data-tab="lab">1. 3D Whole-Car CAD &amp; Explode</button>
+        <button class="tab-btn" data-tab="trans">2. Drive, Clutch, Mounts &amp; EPS</button>
         <button class="tab-btn" data-tab="maint">3. Per-KM Wear &amp; Maintenance</button>
         <button class="tab-btn" data-tab="specs">4. Mobilio vs CX-5 Matrix</button>
       </nav>
@@ -60,14 +60,16 @@
               <!-- 8 Precision Camera Views + CAD Workstation Overlays -->
               <div class="vp-top-left" style="flex-direction:column;align-items:flex-start;">
                 <div class="glass-pill" id="camPills" style="flex-wrap:wrap;">
-                  <button class="active" data-cam="full">Full Powertrain</button>
-                  <button data-cam="engine">16V Block</button>
-                  <button data-cam="valvetrain">Rockers &amp; Chain</button>
-                  <button data-cam="filter">Filter &amp; Pump</button>
+                  <button class="active" data-cam="full">Full Car</button>
+                  <button data-cam="mounts">Engine Mounts</button>
+                  <button data-cam="steering">EPS &amp; Rack Steer</button>
+                  <button data-cam="balljoints">Ball Joints &amp; Arms</button>
+                  <button data-cam="driveclutch">Drive, CVs &amp; Clutch</button>
                   <button data-cam="tc">32-Vane TC</button>
                   <button data-cam="trans">CVT / 6AT Gears</button>
-                  <button data-cam="valvebody">CNC Valve Body</button>
-                  <button data-cam="brakes">Rzeppa CV &amp; Rack</button>
+                  <button data-cam="valvetrain">16V Rockers &amp; Chain</button>
+                  <button data-cam="filter">Filter &amp; Sump</button>
+                  <button data-cam="brakes">Calipers &amp; Drum</button>
                 </div>
                 <div class="glass-pill" id="workstationToggles">
                   <button id="btnIsolate" title="Solo isolate the currently selected sub-assembly">🔍 Isolate Selected Part</button>
@@ -124,17 +126,21 @@
 
             <!-- Quick Sub-Assembly Engineering BOM Strip (Click to Select / Isolate!) -->
             <div class="bom-strip" id="bomStrip">
-              <span class="bom-label">SUB-ASSEMBLIES:</span>
-              <button class="bom-chip" data-part="engine_block">16V Block, Pistons &amp; Rockers</button>
-              <button class="bom-chip" data-part="spark_plugs">Iridium Plugs &amp; Loom</button>
-              <button class="bom-chip" data-part="oil_pan">18-Bolt Sump &amp; Strainer</button>
-              <button class="bom-chip" data-part="oil_filter">28-Pleat Spin-On Filter</button>
-              <button class="bom-chip" data-part="belt_drive">Belt &amp; Water Pump</button>
-              <button class="bom-chip" data-part="radiator">27-Fin Radiator</button>
-              <button class="bom-chip" data-part="air_box">Airbox, MAF &amp; 12V ECU</button>
+              <span class="bom-label">WHOLE-CAR BOM:</span>
+              <button class="bom-chip" data-part="engine_mounts">Hydraulic Engine Mounts &amp; Rod</button>
+              <button class="bom-chip" data-part="steering_sys">Brushless EPS &amp; Rack Steer</button>
+              <button class="bom-chip" data-part="ball_joints">Ball Joints &amp; Control Arms</button>
+              <button class="bom-chip" data-part="drivetrain_clutch">Final Drive, CVs &amp; Clutch/AWD</button>
               <button class="bom-chip" data-part="torque_converter">32-Vane TC &amp; Sprag</button>
               <button class="bom-chip active" data-part="transmission">220-Link CVT / Ravigneaux 6AT</button>
-              <button class="bom-chip" data-part="brakes">Rzeppa 6-Ball CV &amp; Brakes</button>
+              <button class="bom-chip" data-part="brakes">14-Ball Hub &amp; Brakes</button>
+              <button class="bom-chip" data-part="engine_block">16V Block &amp; Rockers</button>
+              <button class="bom-chip" data-part="oil_filter">28-Pleat Oil Filter</button>
+              <button class="bom-chip" data-part="oil_pan">18-Bolt Sump</button>
+              <button class="bom-chip" data-part="belt_drive">Belt &amp; Water Pump</button>
+              <button class="bom-chip" data-part="radiator">27-Fin Radiator</button>
+              <button class="bom-chip" data-part="spark_plugs">Iridium Plugs</button>
+              <button class="bom-chip" data-part="air_box">Airbox &amp; ECU</button>
             </div>
 
             <!-- Interactive 3D Step-by-Step Maintenance Simulator -->
@@ -176,27 +182,44 @@
               </div>
             </div>
 
-            <!-- Live Driving & Gearbox Simulator -->
+            <!-- Live Driving, Clutch, Steering & Suspension Simulator -->
             <div class="card">
               <h2 class="card-title">
-                <span>⚙️ Drive &amp; Shift Simulator</span>
+                <span>⚙️ Drive, Clutch, Steer &amp; Bump</span>
                 <span class="badge" id="transModeBadge">Earth Dreams CVT</span>
               </h2>
+              <div class="ctrl">
+                <div class="ctrl-head"><span>Shift Lever (Parking Pawl &amp; Clutches)</span><span class="ctrl-val" id="valRange">D · Forward Drive</span></div>
+                <div class="gear-row" id="rangeButtons" style="grid-template-columns:repeat(4,1fr);">
+                  <button class="gear-btn" data-r="P">P (Lock)</button>
+                  <button class="gear-btn" data-r="R">R (Rev)</button>
+                  <button class="gear-btn" data-r="N">N (Open)</button>
+                  <button class="gear-btn active" data-r="D">D (Drive)</button>
+                </div>
+              </div>
               <div class="ctrl">
                 <div class="ctrl-head"><span>Road Speed</span><span class="ctrl-val" id="valSpeed">45 km/h</span></div>
                 <input type="range" id="rngSpeed" min="0" max="140" value="45" />
               </div>
               <div class="ctrl">
-                <div class="ctrl-head"><span>Throttle Pedal Load</span><span class="ctrl-val" id="valThrottle">35%</span></div>
+                <div class="ctrl-head"><span>Throttle Load (Engine Mount Rock)</span><span class="ctrl-val" id="valThrottle">35%</span></div>
                 <input type="range" id="rngThrottle" min="0" max="100" value="35" />
               </div>
               <div class="ctrl">
-                <div class="ctrl-head"><span>Brake Pedal (Disc Heat)</span><span class="ctrl-val" id="valBrake">0%</span></div>
-                <input type="range" id="rngBrake" min="0" max="100" value="0" />
+                <div class="ctrl-head"><span>Clutch Slip / Disengage Test</span><span class="ctrl-val" id="valClutch">0% (Clamped)</span></div>
+                <input type="range" id="rngClutch" min="0" max="100" value="0" />
               </div>
               <div class="ctrl">
-                <div class="ctrl-head"><span>Steering Rack Angle (CV Joint)</span><span class="ctrl-val" id="valSteer">0° Straight</span></div>
+                <div class="ctrl-head"><span>EPS Steering Wheel &amp; Rack Angle</span><span class="ctrl-val" id="valSteer">0° Straight</span></div>
                 <input type="range" id="rngSteer" min="-28" max="28" value="0" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><span>Suspension Bump (Ball Joint Travel)</span><span class="ctrl-val" id="valBump">0 mm Ride</span></div>
+                <input type="range" id="rngBump" min="-35" max="35" value="0" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-head"><span>Brake Pedal (Caliper &amp; Disc Heat)</span><span class="ctrl-val" id="valBrake">0%</span></div>
+                <input type="range" id="rngBrake" min="0" max="100" value="0" />
               </div>
 
               <!-- CVT Manual Pulley Ratio Control (Mobilio) -->
@@ -321,6 +344,43 @@
                   <td><strong>Driving Sensation &amp; Strength</strong></td>
                   <td>Seamless urban smoothness, zero shift shock, lowest highway cruising RPM</td>
                   <td>Crisp stepped shifts, direct mechanical pedal connection, strong towing/SUV load durability</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <h2 class="card-title">Whole-Car Mechanical Systems: Engine Mounts, Ball Joints, Rack/EPS Power Steering &amp; Drive/Clutch</h2>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Whole-Car System</th>
+                  <th>How It Works Mechanically</th>
+                  <th>2015 Honda Mobilio 1.5 vs 2014 Mazda CX-5 KE (+ Wear Clues)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Engine &amp; Trans Mounts + Torque Rod</strong></td>
+                  <td>A transverse FWD powertrain hangs on <strong>3 mounts</strong>: a <strong>fluid-filled Hydraulic Right Engine Mount</strong> (glycol fluid pumped through a brass orifice damps idle shake), a <strong>Left Rubber Trans Mount</strong>, and a <strong>Lower Rear Dogbone Torque Rod</strong> that stops the engine pitching back and forth under acceleration/gear shifts.</td>
+                  <td><strong>Mobilio:</strong> RH hydraulic mount (<code>50820-TE7</code>) + lower torque rod commonly sag/crack at <strong>60–85k km</strong> → steering vibrates in <code>D + AC ON</code>.<br/><strong>CX-5:</strong> Silicone-fluid RH mount (<code>KF59-39-060</code>) handles high 13:1 compression pulses; leaks dark fluid onto frame rail when torn.</td>
+                </tr>
+                <tr>
+                  <td><strong>Ball Joints &amp; Control Arm Bushings</strong></td>
+                  <td>A <strong>spherical chrome steel ball stud</strong> sits inside a low-friction <strong>PTFE/acetal polymer socket</strong> packed with MoS₂ grease and sealed by a neoprene boot. It lets the steering knuckle simultaneously <strong>pivot left/right to steer</strong> AND <strong>articulate up/down over road bumps</strong>.</td>
+                  <td><strong>Lower Ball Joint + Outer Tie-Rod Ball Joint + Sway-Bar Link Ball Joints:</strong> Once a rubber boot tears, water washes grease out → dry rust creates <code>&gt;1.5 mm</code> play and <em>"gluduk-gluduk"</em> clunks over speed bumps. CX-5 KE rear control-arm hydro-bushings also tear around 70–90k km.</td>
+                </tr>
+                <tr>
+                  <td><strong>Rack Steer &amp; Electric Power Steering (EPS)</strong></td>
+                  <td>Turning the wheel twists a <strong>torsion-bar torque sensor</strong>. The EPS ECU reads hand torque + road speed and drives a <strong>brushless DC assist motor &amp; worm-and-nylon reduction gear</strong> on the steering column, multiplying torque into Dual Cardan U-Joints and a <strong>helical pinion meshing a 24-tooth sliding rack bar</strong>.</td>
+                  <td><strong>Neither car uses hydraulic PS oil!</strong> Both use zero-parasitic-loss <strong>Column Brushless EPS</strong> (high boost at 0 km/h parking, firm damping at 100 km/h). Watch for worn <strong>spring-loaded rack guide yoke</strong> (rough-road steering knock) and torn accordion rack boots.</td>
+                </tr>
+                <tr>
+                  <td><strong>The Drive &amp; Clutch (Wet, Dry &amp; CV/AWD)</strong></td>
+                  <td>A manual uses a <strong>dry diaphragm-spring friction disc</strong> pressed against the flywheel. Automatics &amp; CVTs replace the pedal clutch with a <strong>fluid Torque Converter + Lock-Up Clutch</strong> AND internal <strong>hydraulically clamped Wet Multi-Plate Clutch Packs</strong>, feeding a <strong>64T Differential Ring Gear → 4 Spider Bevel Gears → Inner Plunging Tripod CVs → Half-Shafts → Outer Rzeppa 6-Ball CVs</strong>.</td>
+                  <td><strong>Mobilio FWD:</strong> Wet multi-plate <strong>DNR Forward Start Clutch &amp; Reverse Brake</strong> + equal-length right intermediate shaft carrier bearing (prevents torque steer).<br/><strong>CX-5 FWD / i-ACTIV AWD:</strong> Multi-plate wet TC lock-up (&ge;10 km/h) + 5 planetary wet clutches (<code>C1–B2</code>) + optional <strong>PTU bevel transfer &amp; rear electromagnetic multi-plate clutch</strong> (up to 50:50 split).</td>
                 </tr>
               </tbody>
             </table>

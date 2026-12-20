@@ -32,11 +32,16 @@ export class CarMechanics3D {
     this.throttlePct = 35;
     this.brakePressure = 0;
     this.steeringDeg = 0;
+    this.suspensionBumpMm = 0;
+    this.shiftRange = "D"; // "P" | "R" | "N" | "D"
+    this.clutchPedalPct = 0; // 0% = Engaged, 100% = Disengaged (manual reference pod & wet start clutch test!)
     this.timeScale = 1.0;
 
     this.crankAngle = 0;
     this.chainPhase = 0;
     this.torquePulsePhase = 0;
+    this.mountShakePhase = 0;
+    this._prevSteerDeg = 0;
     this.wearRatios = {};
 
     this.serviceAnim = { active: false, type: null, step: 0 };
@@ -216,11 +221,15 @@ export class CarMechanics3D {
       spark_plugs: "valvetrain",
       oil_pan: "filter",
       oil_filter: "filter",
+      engine_mounts: "mounts",
       air_box: "engine",
       belt_drive: "engine",
       radiator: "engine",
       torque_converter: "tc",
       transmission: "trans",
+      steering_sys: "steering",
+      ball_joints: "balljoints",
+      drivetrain_clutch: "driveclutch",
       brakes: "brakes"
     };
     this.focusCamera(camForPart[partId] || "full");
@@ -249,6 +258,8 @@ export class CarMechanics3D {
       this._tweenCam(new THREE.Vector3(2.45, 2.25, 6.45), new THREE.Vector3(0.18, 0.08, 0));
     } else if (mode === "engine") {
       this._tweenCam(new THREE.Vector3(-0.88, 0.58, 2.35), new THREE.Vector3(-0.92, 0.16, 0));
+    } else if (mode === "mounts") {
+      this._tweenCam(new THREE.Vector3(-0.85, 0.18, 2.05), new THREE.Vector3(-0.62, -0.34, 0.35));
     } else if (mode === "valvetrain") {
       this._tweenCam(new THREE.Vector3(-1.32, 1.08, 1.55), new THREE.Vector3(-0.94, 0.68, 0));
     } else if (mode === "filter") {
@@ -259,6 +270,12 @@ export class CarMechanics3D {
       this._tweenCam(new THREE.Vector3(1.18, 0.65, 1.98), new THREE.Vector3(1.14, -0.06, 0));
     } else if (mode === "valvebody") {
       this._tweenCam(new THREE.Vector3(1.10, -0.02, 1.48), new THREE.Vector3(1.12, -0.25, 0.08));
+    } else if (mode === "steering") {
+      this._tweenCam(new THREE.Vector3(1.05, 0.72, 2.22), new THREE.Vector3(1.52, -0.02, 0.38));
+    } else if (mode === "balljoints") {
+      this._tweenCam(new THREE.Vector3(0.74, -0.04, 0.38), new THREE.Vector3(1.50, -0.46, 1.04));
+    } else if (mode === "driveclutch") {
+      this._tweenCam(new THREE.Vector3(2.72, 0.68, -2.28), new THREE.Vector3(2.02, -0.34, -0.22));
     } else if (mode === "brakes") {
       this._tweenCam(new THREE.Vector3(2.15, 0.24, 2.18), new THREE.Vector3(1.56, -0.34, 0.92));
     }
@@ -357,6 +374,21 @@ export class CarMechanics3D {
     const wAir = Math.min(1.4, this.wearRatios.air_box || 0);
     this.eng.airPleatMat.color.copy(new THREE.Color(0xf8fafc).lerp(new THREE.Color(0x3f3f46), Math.min(1, wAir * 0.82)));
 
+    // Hydraulic Engine Mount fluid & torn rubber crack ring!
+    const wMount = Math.min(1.5, this.wearRatios.engine_mounts || 0);
+    if (this.trn.hydMountFluidMat) {
+      this.trn.hydMountFluidMat.color.copy(new THREE.Color(0x38bdf8).lerp(new THREE.Color(0x141210), Math.min(1, wMount * 0.88)));
+    }
+    if (this.trn.hydMountCrackRing) {
+      this.trn.hydMountCrackRing.visible = wMount >= 0.98;
+    }
+
+    // Ball Joint MoS2 Grease degradation (bright golden -> dry dark rust brown when boot tears!)
+    const wBall = Math.min(1.5, this.wearRatios.ball_joints || 0);
+    if (this.trn.ballJointGreaseMat) {
+      this.trn.ballJointGreaseMat.color.copy(new THREE.Color(0xfacc15).lerp(new THREE.Color(0x451a03), Math.min(1, wBall * 0.88)));
+    }
+
     this.pins.forEach(p => {
       const r = this.wearRatios[p.partId] || 0;
       p.el.classList.toggle("overdue", r >= 1.02);
@@ -384,7 +416,23 @@ export class CarMechanics3D {
       tr.cvtSecOilChamber.position.x = -0.135 - t * 0.034;
     }
 
-    const wPri = wEngine;
+    // CVT DNR Forward Wet Multi-Plate Clutch vs Reverse Wet Brake engagement!
+    const clutchEngageFactor = Math.max(0, 1 - this.clutchPedalPct / 75);
+    const inFwd = this.shiftRange === "D" && clutchEngageFactor > 0.1;
+    const inRev = this.shiftRange === "R" && clutchEngageFactor > 0.1;
+    if (tr.cvtFwdClutch) {
+      tr.cvtFwdClutch.fMat.color.setHex(inFwd ? 0x10b981 : 0x92400e);
+      tr.cvtFwdClutch.fMat.emissive.setHex(inFwd ? 0x059669 : 0x000000);
+      tr.cvtFwdClutch.discs.forEach(d => { d.position.x = d.userData.baseX * (inFwd ? 0.56 : 1.0); });
+    }
+    if (tr.cvtRevBrake) {
+      tr.cvtRevBrake.fMat.color.setHex(inRev ? 0x10b981 : 0x92400e);
+      tr.cvtRevBrake.fMat.emissive.setHex(inRev ? 0x059669 : 0x000000);
+      tr.cvtRevBrake.discs.forEach(d => { d.position.x = d.userData.baseX * (inRev ? 0.56 : 1.0); });
+    }
+
+    const dirMult = inFwd ? clutchEngageFactor : (inRev ? -0.75 * clutchEngageFactor : 0);
+    const wPri = wEngine * dirMult;
     const wSec = wPri / Math.max(0.38, this.currentRatio);
     tr.cvtPriGroup.rotation.x += wPri * dt;
     tr.cvtSecGroup.rotation.x += wSec * dt;
@@ -392,7 +440,7 @@ export class CarMechanics3D {
 
     // 220 Bosch Stamped Steel V-Belt Elements (InstancedMesh!) riding exact tangent loop!
     const y1 = 0.10, z1 = -0.22, y2 = -0.06, z2 = 0.24;
-    tr.beltPhase = (tr.beltPhase + wPri * r1 * dt * 0.95) % 1;
+    tr.beltPhase = ((tr.beltPhase + wPri * r1 * dt * 0.95) % 1 + 1) % 1;
     const arc1 = Math.PI * r1, arc2 = Math.PI * r2;
     const dC = Math.hypot(y2 - y1, z2 - z1);
     const perim = arc1 + dC + arc2 + dC;
@@ -643,9 +691,35 @@ export class CarMechanics3D {
       if (this.vehicleId === "mobilio_2015") this._updateCVT(dt, wEngine);
       else this._updateAT6(dt, wEngine);
 
+      // Parking Pawl Mechanical Lock (drops into 12T Parking Gear in "P", lifts clear in R/N/D!)
+      if (this.trn.parkPawl) {
+        const targetPawl = this.shiftRange === "P" ? -0.05 : -0.45;
+        this.trn.parkPawl.rotation.x += (targetPawl - this.trn.parkPawl.rotation.x) * Math.min(1, dt * 14);
+      }
+
+      // Live Engine & Transaxle Mount Torque-Reaction Rocking + Worn Hydraulic Mount Cabin Shake!
+      const wMount = Math.min(1.6, this.wearRatios.engine_mounts || 0);
+      this.mountShakePhase += dt * (22 + this.engineRpm * 0.008) * this.timeScale;
+      const driveSign = this.shiftRange === "D" ? 1 : (this.shiftRange === "R" ? -1.15 : 0);
+      const complianceMult = 1 + Math.max(0, wMount - 0.5) * 2.6;
+      const idleVibration = (wMount >= 0.85 ? Math.sin(this.mountShakePhase) * 0.008 * wMount : 0.0012 * Math.sin(this.mountShakePhase));
+      const rockAngleX = ((this.throttlePct / 100) * 0.022 * driveSign * complianceMult) + idleVibration;
+      const powertrainParts = new Set(["engine_block", "spark_plugs", "oil_pan", "oil_filter", "torque_converter", "transmission"]);
+      for (const item of this.explodables) {
+        if (powertrainParts.has(item.partId)) {
+          item.group.rotation.x = rockAngleX;
+        }
+      }
+      if (this.trn.hydMountRubber) {
+        this.trn.hydMountRubber.scale.y = Math.max(0.72, 1 - rockAngleX * 3.2 - (wMount >= 1.0 ? 0.14 : 0));
+      }
+      if (this.trn.dogboneGroup) {
+        this.trn.dogboneGroup.rotation.z = -rockAngleX * 1.8;
+      }
+
       // Torque Power-Flow Traveling Energy Pulses
-      if (this.showTorquePath && this.activeGear !== 0) {
-        const pDir = this.activeGear < 0 ? -0.35 : 0.55;
+      if (this.showTorquePath && this.shiftRange !== "P" && this.shiftRange !== "N" && this.activeGear !== 0) {
+        const pDir = (this.shiftRange === "R" || this.activeGear < 0) ? -0.40 : 0.55;
         this.torquePulsePhase = (this.torquePulsePhase + dt * pDir * Math.max(0.25, this.timeScale) + 1) % 1;
         for (const tp of this.trn.torquePulses) {
           const u = (tp.u + this.torquePulsePhase) % 1;
@@ -653,21 +727,89 @@ export class CarMechanics3D {
         }
       }
 
-      // Live Rack-and-Pinion Steering Kinematics (-28°..+28°)!
+      // Live Cockpit Steering Wheel (14.5:1), Brushless EPS Assist Motor, Worm Gear, Dual Cardan U-Joints & Toothed Rack!
       const steerRad = (this.steeringDeg * Math.PI) / 180;
+      const dSteer = this.steeringDeg - this._prevSteerDeg;
+      this._prevSteerDeg = this.steeringDeg;
       const rackShiftZ = Math.sin(steerRad) * 0.14;
+      if (this.trn.steeringWheel) this.trn.steeringWheel.rotation.y = -steerRad * 14.5;
+      if (this.trn.uJointUpper) this.trn.uJointUpper.rotation.y = -steerRad * 6.5;
+      if (this.trn.uJointLower) this.trn.uJointLower.rotation.y = -steerRad * 6.5;
+      if (this.trn.epsWormShaft && this.trn.epsMotorRotor) {
+        const epsSpin = dSteer !== 0 ? dSteer * 0.55 : (Math.abs(this.steeringDeg) > 1 ? dt * 3.2 * Math.sign(this.steeringDeg) : 0);
+        this.trn.epsWormShaft.rotation.y += epsSpin;
+        this.trn.epsMotorRotor.rotation.z += epsSpin * 2.5;
+      }
+      if (this.trn.epsAssistGlowMat) {
+        // Speed-sensitive EPS: strongest cyan electric assist at low parking speeds, firmer damping at highway speeds!
+        const speedDamp = Math.max(0.22, 1 - (this.outputRpm / 1600));
+        this.trn.epsAssistGlowMat.emissiveIntensity = 0.25 + (Math.abs(this.steeringDeg) / 28) * 1.1 * speedDamp;
+      }
       if (this.trn.steeringRackBar) this.trn.steeringRackBar.position.z = rackShiftZ;
-      if (this.trn.steeringPinion) this.trn.steeringPinion.children[0].rotation.x = steerRad * 3.8;
-      this.trn.steerPivots.forEach(sp => { sp.rotation.y = steerRad; });
-      this.trn.tieRods.forEach(tr => {
-        tr.mesh.position.z = tr.zSign * 0.88 + rackShiftZ * 0.65;
-        tr.mesh.rotation.y = steerRad * 0.35;
-      });
+      if (this.trn.steeringPinion) this.trn.steeringPinion.rotation.x = steerRad * 4.2;
+      if (this.trn.tieRodOuterL) this.trn.tieRodOuterL.position.z = -0.88 + rackShiftZ * 0.72;
+      if (this.trn.tieRodOuterR) this.trn.tieRodOuterR.position.z = 0.88 + rackShiftZ * 0.72;
 
-      // Differential, CV Joints, Steered Wheel Spin & Brake Clamping / Heat Glow
-      const wWheel = (this.outputRpm / 60) * Math.PI * 2 * 0.055 * this.timeScale;
+      // Live 2-Axis Suspension Bump (-35..+35 mm) + Cutaway Lower & Tie-Rod Ball Joint Swivel + Plunging Tripod CV!
+      const bumpM = (this.suspensionBumpMm / 1000) * 2.4;
+      if (this.trn.controlArmR) this.trn.controlArmR.rotation.x = -bumpM * 1.35;
+      if (this.trn.controlArmL) this.trn.controlArmL.rotation.x = bumpM * 0.45;
+      if (this.trn.coilSpringR) {
+        this.trn.coilSpringR.scale.y = Math.max(0.68, 1 - bumpM * 1.75);
+        this.trn.coilSpringR.position.y = 0.12 + bumpM * 0.35;
+      }
+      if (this.trn.lowerBallJointR) {
+        this.trn.lowerBallJointR.studPivot.rotation.set(bumpM * 1.45, steerRad, 0);
+      }
+      if (this.trn.tieRodBallJointR) {
+        this.trn.tieRodBallJointR.group.position.y = -0.04 + bumpM * 0.78;
+        this.trn.tieRodBallJointR.group.position.z = 1.05 + rackShiftZ * 0.35;
+        this.trn.tieRodBallJointR.studPivot.rotation.set(-bumpM * 1.25, steerRad, 0);
+      }
+      if (this.trn.swayLinkR) this.trn.swayLinkR.position.y = bumpM * 0.65;
+      this.trn.steerPivots.forEach((sp, idx) => {
+        sp.rotation.y = steerRad;
+        sp.position.y = idx === 1 ? bumpM * 0.82 : -bumpM * 0.25;
+      });
+      if (this.trn.halfShaftR) {
+        this.trn.halfShaftR.rotation.x = Math.PI / 2 - bumpM * 0.38;
+        this.trn.halfShaftR.position.y = bumpM * 0.38;
+        this.trn.halfShaftR.position.z = 0.74 - Math.abs(bumpM) * 0.18;
+      }
+
+      // Differential, Cornering Spider Gears, Dry Diaphragm Clutch Pod / CX-5 i-ACTIV AWD & Wheel Spin!
+      const clutchFactor = Math.max(0, 1 - this.clutchPedalPct / 75);
+      const gearSign = (this.shiftRange === "P" || this.shiftRange === "N" || this.activeGear === 0)
+        ? 0
+        : ((this.shiftRange === "R" || this.activeGear < 0) ? -1 : 1) * clutchFactor;
+      const wWheel = (this.outputRpm / 60) * Math.PI * 2 * 0.055 * this.timeScale * gearSign;
       this.trn.diffRotGroup.rotation.z -= wWheel * dt;
-      this.trn.wheelSpinGroups.forEach(wg => { wg.rotation.z -= wWheel * dt; });
+
+      // Cornering Ackermann wheel-speed split -> spins the 4 brass bevel spider gears inside the open differential!
+      const cornerDiff = (this.steeringDeg / 28) * 0.24;
+      this.trn.wheelSpinGroups.forEach((wg, idx) => {
+        const sideMult = idx === 0 ? (1 + cornerDiff) : (1 - cornerDiff);
+        wg.rotation.z -= wWheel * sideMult * dt;
+      });
+      if (Math.abs(cornerDiff) > 0.01 && Math.abs(wWheel) > 0.001) {
+        this.trn.spiderGears.forEach((sg, sIdx) => {
+          sg.rotation.z += (sIdx % 2 === 0 ? 1 : -1) * wWheel * cornerDiff * 2.8 * dt;
+        });
+      }
+
+      // Mobilio Cutaway Manual Diaphragm-Spring Clutch Reference Pod vs CX-5 i-ACTIV AWD Coupling!
+      if (this.trn.manualClutchDisc && this.trn.manualPressurePlate && this.trn.manualThrowoutFork) {
+        const diseng = (this.shiftRange === "N" || this.shiftRange === "P") ? 1.0 : Math.min(1, this.clutchPedalPct / 100);
+        this.trn.manualThrowoutFork.position.x = 0.108 - diseng * 0.022;
+        this.trn.manualPressurePlate.position.x = 0.046 + diseng * 0.012;
+        this.trn.manualClutchDisc.rotation.x += wEngine * (1 - diseng) * dt;
+      }
+      if (this.trn.awdPropShaft && this.trn.awdRearWheelRing) {
+        this.trn.awdPropShaft.rotation.x += wWheel * 2.4 * dt;
+        this.trn.awdRearWheelRing.rotation.z -= wWheel * dt;
+        const awdSplit = Math.min(1, (this.throttlePct / 100) * 0.7 + (Math.abs(this.steeringDeg) / 28) * 0.5);
+        this.trn.awdRearClutchMats.forEach(m => { m.emissiveIntensity = Math.abs(wWheel) > 0.001 ? 0.2 + awdSplit * 0.85 : 0.05; });
+      }
 
       const bNorm = this.brakePressure / 100;
       this.trn.rotorMats.forEach(m => {
