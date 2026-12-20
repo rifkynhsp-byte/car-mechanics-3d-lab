@@ -3,6 +3,7 @@
  * Live CVT vs 6-Speed AT Kinematics, and SVG Visual Part-Wear Cross-Sections.
  */
 import { CarMechanics3D } from "./scene3d.js";
+import { drawWearComparisonCanvas } from "./js/wear_canvases.js";
 
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString("en-US");
@@ -74,6 +75,8 @@ const STATE = {
   // Stores odometer km when each maintenance item was last serviced (default 0)
   lastServicedKm: { mobilio_2015: {}, cx5_2014: {} },
   selectedPart: "transmission",
+  procType: "oil_service",
+  procStep: 0,
   scene3d: null
 };
 
@@ -178,6 +181,7 @@ function syncSimulation() {
     STATE.scene3d.currentRatio = Math.max(0.4, k.ratio || 1.0);
     STATE.scene3d.activeGear = k.gearNum;
     STATE.scene3d.isLockedUp = k.locked;
+    STATE.scene3d.throttlePct = STATE.throttlePct;
     STATE.scene3d.brakePressure = STATE.brakePct;
   }
 
@@ -324,62 +328,102 @@ function renderTransDeepDive() {
   drawComparisonChart();
 }
 
-/* ==================== TAB 3: SVG VISUAL NEW-VS-WORN CROSS-SECTIONS ==================== */
-function makeVisualSvg(type, wearRatio) {
-  const w = Math.min(1.5, Math.max(0, wearRatio));
-
-  if (type === "oil" || type === "cvt_fluid" || type === "atf_fz" || type === "coolant") {
-    const freshCol = type === "oil" ? "#F59E0B" : (type === "cvt_fluid" ? "#E07A5F" : (type === "atf_fz" ? "#0EA5E9" : (STATE.carId === "mobilio_2015" ? "#0284C7" : "#16A34A")));
-    const wornCol = w < 0.7 ? freshCol : (w < 1.05 ? "#78350F" : "#1C1917");
-    const opacityCurrent = Math.min(0.98, 0.65 + w * 0.25);
-    const specks = w > 0.6 ? `<circle cx="35" cy="44" r="1.8" fill="#A1A1AA"/><circle cx="52" cy="36" r="2.1" fill="#71717A"/><circle cx="65" cy="48" r="1.6" fill="#D4D4D8"/><circle cx="43" cy="52" r="2.3" fill="#09090B"/>` : "";
-    return {
-      fresh: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="18" y="8" width="64" height="50" rx="8" fill="#0F172A" stroke="#334155"/><rect x="21" y="22" width="58" height="33" rx="5" fill="${freshCol}" fill-opacity="0.78"/><text x="50" y="18" fill="#94A3B8" font-size="8" text-anchor="middle">Clean &amp; Translucent</text></svg>`,
-      current: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="18" y="8" width="64" height="50" rx="8" fill="#0F172A" stroke="${w>=1?"#EF4444":"#334155"}"/><rect x="21" y="22" width="58" height="33" rx="5" fill="${wornCol}" fill-opacity="${opacityCurrent}"/>${specks}<text x="50" y="18" fill="${w>=1?"#FCA5A5":"#CBD5E1"}" font-size="8" text-anchor="middle">${w<0.7?"Clean Film":(w<1.05?"Darkening":"Oxidized / Debris")}</text></svg>`
-    };
+/* ==================== INTERACTIVE 3D SERVICE PROCEDURE SIMULATOR ==================== */
+const SERVICE_PROCEDURES = {
+  oil_service: {
+    cam: "engine",
+    itemIds: ["engine_oil", "oil_filter"],
+    labels: [
+      "1. Open 17mm Plug & Drain Old Oil",
+      "2. Spin Off Clogged Oil Filter",
+      "3. Torque New Filter & Washer",
+      "4. Open Cap & Pour Golden 0W-20"
+    ],
+    descs: [
+      "Step 1: Unscrewing sump drain bolt (39 Nm) — dark oxidized oil & suspended carbon soot stream out of the finned oil pan.",
+      "Step 2: Spinning off saturated spin-on oil filter canister (inspecting old rubber O-ring gasket so it isn't double-stacked).",
+      "Step 3: Oiling new filter gasket, spinning on 3/4 turn past contact, and installing a fresh aluminum drain crush washer.",
+      "Step 4: Lifting top valve-cover oil cap and pouring fresh golden SAE 0W-20 synthetic oil (3.6 L Mobilio / 4.2–4.5 L CX-5)."
+    ]
+  },
+  trans_service: {
+    cam: "trans",
+    itemIds: ["cvt_fluid", "atf_fluid"],
+    labels: [
+      "1. Pull Trans Plug & Drain Old Fluid",
+      "2. Clean Magnet & Sump Strainer",
+      "3. Measure Exact Drain Volume",
+      "4. Refill Fresh HCF-2 / Blue ATF-FZ"
+    ],
+    descs: [
+      "Step 1: Opening transaxle drain bolt — sheared dark transmission fluid drains from the lower valve body pan.",
+      "Step 2: Wiping fine metallic belt/clutch paste off the magnetic drain plug and inspecting the internal pickup strainer.",
+      "Step 3: Torquing transaxle drain plug with new sealing washer and measuring exact drained volume (~3.5–3.8 L).",
+      "Step 4: Refilling strictly specified fluid (Honda HCF-2 for Mobilio CVT · Mazda Blue ATF-FZ for CX-5 6AT) & cycling P-R-N-D at temp."
+    ]
+  },
+  plug_service: {
+    cam: "valvetrain",
+    itemIds: ["spark_plugs"],
+    labels: [
+      "1. Unbolt & Lift 4 Ignition Coils",
+      "2. Unthread Worn Spark Plugs",
+      "3. Check 1.10 mm Laser Iridium Gap",
+      "4. Torque Plugs (18 Nm) & Coils"
+    ],
+    descs: [
+      "Step 1: Unplugging 4 coil-on-plug harnesses, removing 10 mm hold-down bolts, and lifting coil boots out of cylinder head.",
+      "Step 2: Using a thin-wall magnetic spark plug socket to extract old eroded plugs (>1.35 mm worn gap).",
+      "Step 3: Verifying factory 1.10 mm pre-gap on 4 new NGK Laser Iridium plugs (never pry against fine 0.6 mm iridium tip!).",
+      "Step 4: Threading in by hand, torquing to 15–20 Nm crush-gasket spec, and seating all 4 ignition coils."
+    ]
   }
+};
 
-  if (type === "oil_filter") {
-    const pleatCol = w < 0.7 ? "#FACC15" : (w < 1.02 ? "#854D0E" : "#18181B");
-    const bypassOpen = w >= 1.0;
-    return {
-      fresh: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="16" y="8" width="68" height="50" rx="6" fill="#1E3A8A" stroke="#60A5FA"/><path d="M24 18 H76 M24 25 H76 M24 32 H76 M24 39 H76" stroke="#FACC15" stroke-width="3"/><circle cx="50" cy="50" r="4" fill="#10B981"/><text x="50" y="62" fill="#6EE7B7" font-size="7.5" text-anchor="middle">Bypass Closed ✓</text></svg>`,
-      current: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="16" y="8" width="68" height="50" rx="6" fill="#0F172A" stroke="${bypassOpen?"#EF4444":"#64748B"}"/><path d="M24 18 H76 M24 25 H76 M24 32 H76 M24 39 H76" stroke="${pleatCol}" stroke-width="3.5"/><circle cx="50" cy="49" r="4.5" fill="${bypassOpen?"#EF4444":"#10B981"}"/><text x="50" y="62" fill="${bypassOpen?"#FCA5A5":"#CBD5E1"}" font-size="7.5" text-anchor="middle">${bypassOpen?"BYPASS OPEN (Dirty Oil!)":"Filtering Media OK"}</text></svg>`
-    };
+function syncProcedureLabels() {
+  const isCVT = STATE.carId === "mobilio_2015";
+  const transBtn = $("btnProcTrans");
+  if (transBtn) transBtn.textContent = isCVT ? "⚙️ CVT HCF-2 Drain & Fill" : "⚙️ Blue ATF-FZ Drain & Fill";
+  const cfg = SERVICE_PROCEDURES[STATE.procType];
+  if (!cfg) return;
+  cfg.labels.forEach((txt, idx) => {
+    const el = $(`lblStep${idx + 1}`);
+    if (el) el.textContent = txt;
+  });
+  document.querySelectorAll("#procTypePills button").forEach(b => b.classList.toggle("active", b.dataset.proc === STATE.procType));
+  document.querySelectorAll("#procStepButtons .proc-step-btn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.step, 10) === STATE.procStep));
+  $("serviceStepDesc").textContent = STATE.procStep > 0
+    ? cfg.descs[STATE.procStep - 1]
+    : "Click Step 1 → 4 below to animate draining old fluid, removing worn parts, and refilling fresh spec fluid directly on the 3D cutaway.";
+}
+
+function setProcedureStep(procType, stepIdx) {
+  STATE.procType = procType;
+  STATE.procStep = stepIdx;
+  syncProcedureLabels();
+  if (STATE.scene3d) {
+    STATE.scene3d.setServiceProcedureStep(procType, stepIdx);
+    const camMode = SERVICE_PROCEDURES[procType]?.cam || "engine";
+    $("camPills").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.cam === camMode));
   }
+}
 
-  if (type === "spark_plug") {
-    const gapPx = Math.min(13, 5 + w * 6.5);
-    const sparkCol = w >= 1.0 ? "#F97316" : "#38BDF8";
-    const soot = w >= 0.85 ? "#27272A" : "#F8FAFC";
-    return {
-      fresh: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="42" y="6" width="16" height="22" fill="#F8FAFC"/><polygon points="47,28 53,28 51,38 49,38" fill="#E2E8F0"/><path d="M36 28 V46 H53" fill="none" stroke="#94A3B8" stroke-width="4"/><line x1="50" y1="38" x2="50" y2="44" stroke="#38BDF8" stroke-width="2.5"/><text x="50" y="60" fill="#7DD3FC" font-size="8" text-anchor="middle">1.1 mm Sharp Arc</text></svg>`,
-      current: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="42" y="6" width="16" height="22" fill="${soot}"/><polygon points="46,28 54,28 52,${38 - Math.min(5, w*4)} 48,${38 - Math.min(5, w*4)}" fill="#94A3B8"/><path d="M36 28 V${38 + gapPx} H53" fill="none" stroke="#64748B" stroke-width="4"/><line x1="50" y1="${38 - Math.min(4, w*3)}" x2="50" y2="${36 + gapPx}" stroke="${sparkCol}" stroke-width="${w>=1?1.2:2.3}" stroke-dasharray="${w>=1?"2,2":"none"}"/><text x="50" y="61" fill="${w>=1?"#FCA5A5":"#CBD5E1"}" font-size="8" text-anchor="middle">${(1.1 + w*0.32).toFixed(2)} mm Gap</text></svg>`
-    };
-  }
+/* ==================== TAB 3: RETINA TECHNICAL WEAR CUTAWAY CANVASES ==================== */
+function redrawAllWearCanvases() {
+  const isCVT = STATE.carId === "mobilio_2015";
+  document.querySelectorAll(".wear-canvas").forEach(cv => {
+    const vtype = cv.dataset.vtype;
+    const ratio = parseFloat(cv.dataset.ratio || "0");
+    const age = parseFloat(cv.dataset.age || "0");
+    drawWearComparisonCanvas(cv, vtype, ratio, age, isCVT);
+  });
+}
 
-  if (type === "brake") {
-    const padThick = Math.max(3, Math.round(18 - w * 12));
-    return {
-      fresh: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="46" y="8" width="8" height="46" fill="#CBD5E1"/><rect x="25" y="14" width="18" height="34" rx="2" fill="#10B981"/><rect x="57" y="14" width="18" height="34" rx="2" fill="#10B981"/><text x="50" y="62" fill="#6EE7B7" font-size="8" text-anchor="middle">10 mm Pad + Clear DOT4</text></svg>`,
-      current: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="46" y="8" width="8" height="46" fill="${w>=1?"#F97316":"#CBD5E1"}"/><rect x="${43 - padThick}" y="14" width="${padThick}" height="34" rx="1" fill="${w>=1?"#EF4444":"#F59E0B"}"/><rect x="57" y="14" width="${padThick}" height="34" rx="1" fill="${w>=1?"#EF4444":"#F59E0B"}"/><text x="50" y="62" fill="${w>=1?"#FCA5A5":"#CBD5E1"}" font-size="8" text-anchor="middle">${Math.max(1.8, (10 - w*6.5)).toFixed(1)} mm Pad · ${(w*3.4).toFixed(1)}% H₂O</text></svg>`
-    };
-  }
-
-  if (type === "belt") {
-    const cracks = w >= 0.85 ? `<path d="M28 28 L32 36 M48 28 L45 36 M68 28 L71 36" stroke="#EF4444" stroke-width="1.8"/>` : "";
-    return {
-      fresh: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="14" y="20" width="72" height="10" fill="#334155"/><polygon points="18,30 24,42 30,30 36,42 42,30 48,42 54,30 60,42 66,30 72,42 78,30" fill="#1E293B"/><text x="50" y="58" fill="#6EE7B7" font-size="8" text-anchor="middle">Suppleness &amp; Full V-Ribs</text></svg>`,
-      current: `<svg viewBox="0 0 100 66" width="100%" height="62"><rect x="14" y="20" width="72" height="10" fill="#475569"/><polygon points="18,30 24,41 30,30 36,41 42,30 48,41 54,30 60,41 66,30 72,41 78,30" fill="#0F172A"/>${cracks}<text x="50" y="58" fill="${w>=1?"#FCA5A5":"#CBD5E1"}" font-size="8" text-anchor="middle">${w>=1?"Micro-Cracked Ribs!":"EPDM Ribs Intact"}</text></svg>`
-    };
-  }
-
-  // Default: Air / Cabin pleated filter
-  const shade = w < 0.65 ? "#E2E8F0" : (w < 1.0 ? "#64748B" : "#27272A");
-  return {
-    fresh: `<svg viewBox="0 0 100 66" width="100%" height="62"><polyline points="16,44 24,16 32,44 40,16 48,44 56,16 64,44 72,16 80,44" fill="none" stroke="#F8FAFC" stroke-width="3.2"/><text x="50" y="59" fill="#7DD3FC" font-size="8" text-anchor="middle">100% Free Airflow</text></svg>`,
-    current: `<svg viewBox="0 0 100 66" width="100%" height="62"><polyline points="16,44 24,16 32,44 40,16 48,44 56,16 64,44 72,16 80,44" fill="none" stroke="${shade}" stroke-width="4"/><text x="50" y="59" fill="${w>=1?"#FCA5A5":"#CBD5E1"}" font-size="8" text-anchor="middle">${Math.max(35, Math.round(100 - w*45))}% Airflow</text></svg>`
-  };
+function procForItemId(itemId) {
+  if (itemId === "engine_oil" || itemId === "oil_filter") return "oil_service";
+  if (itemId === "cvt_fluid" || itemId === "atf_fluid") return "trans_service";
+  if (itemId === "spark_plugs") return "plug_service";
+  return null;
 }
 
 function updateMaintenanceAll() {
@@ -397,7 +441,7 @@ function updateMaintenanceAll() {
   if (STATE.scene3d) STATE.scene3d.setWearState(partMaxRatio);
   renderPartInspector(STATE.selectedPart);
 
-  // Render visual wear cards
+  // Render HD technical cutaway wear cards
   $("wearCardsGrid").innerHTML = v.maintenance.map(item => {
     const age = getItemAgeKm(item.id);
     const limit = getItemInterval(item);
@@ -407,7 +451,7 @@ function updateMaintenanceAll() {
     const badgeCls = ratio >= 1.02 ? "red" : (ratio >= 0.85 ? "amber" : "green");
     const statusTxt = ratio >= 1.02 ? `OVERDUE (+${fmt(age - limit)} km)` : (ratio >= 0.85 ? "DUE SOON" : "HEALTHY");
     const barCol = ratio >= 1.02 ? "#EF4444" : (ratio >= 0.85 ? "#F59E0B" : "#10B981");
-    const svgs = makeVisualSvg(item.visualType, ratio);
+    const simProc = procForItemId(item.id);
 
     return `<div class="wear-card ${statusCls}">
       <div class="wear-top">
@@ -426,21 +470,20 @@ function updateMaintenanceAll() {
         <div class="wear-bar-track"><div class="wear-bar-fill" style="width:${pct}%;background:${barCol};"></div></div>
       </div>
 
-      <div class="wear-visual-box">
-        <div class="vis-pane"><div class="vis-pane-label">Fresh (0 km)</div>${svgs.fresh}</div>
-        <div class="vis-pane"><div class="vis-pane-label">At ${fmt(age)} km</div>${svgs.current}</div>
-      </div>
+      <canvas class="wear-canvas" data-vtype="${item.visualType}" data-ratio="${ratio.toFixed(4)}" data-age="${age}"></canvas>
 
       <div style="font-size:11.6px;color:#CBD5E1;line-height:1.45;">${item.whatHappens}</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:4px;gap:6px;flex-wrap:wrap;">
         <span style="font-size:10.8px;color:#64748B;">DIY: ${item.diyDifficulty}</span>
-        <div style="display:flex;gap:6px;">
-          <button class="btn sm locate-3d-btn" data-part="${item.part3d}">Locate in 3D</button>
+        <div style="display:flex;gap:5px;">
+          ${simProc ? `<button class="btn amber sm sim-3d-btn" data-proc="${simProc}" data-part="${item.part3d}">Simulate 3D 🎬</button>` : `<button class="btn sm locate-3d-btn" data-part="${item.part3d}">Locate in 3D</button>`}
           <button class="btn primary sm service-one-btn" data-id="${item.id}">Change Now ↺</button>
         </div>
       </div>
     </div>`;
   }).join("");
+
+  redrawAllWearCanvases();
 
   document.querySelectorAll(".service-one-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -449,13 +492,24 @@ function updateMaintenanceAll() {
     });
   });
 
+  document.querySelectorAll(".sim-3d-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchTab("lab");
+      STATE.scene3d.setExplode(0.18);
+      $("rngExplode").value = 18;
+      $("valExplode").textContent = "18%";
+      STATE.scene3d.selectPart(btn.dataset.part);
+      setProcedureStep(btn.dataset.proc, 1);
+    });
+  });
+
   document.querySelectorAll(".locate-3d-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       const part = btn.dataset.part;
       switchTab("lab");
-      STATE.scene3d.setExplode(0.55);
-      $("rngExplode").value = 55;
-      $("valExplode").textContent = "55%";
+      STATE.scene3d.setExplode(0.50);
+      $("rngExplode").value = 50;
+      $("valExplode").textContent = "50%";
       STATE.scene3d.selectPart(part);
     });
   });
@@ -508,6 +562,7 @@ function switchTab(tabId) {
 
 function switchCar(carId) {
   STATE.carId = carId;
+  STATE.procStep = 0;
   document.querySelectorAll(".car-btn").forEach(b => b.classList.toggle("active", b.dataset.car === carId));
   const isCVT = carId === "mobilio_2015";
   $("cvtControlsBox").style.display = isCVT ? "block" : "none";
@@ -515,6 +570,7 @@ function switchCar(carId) {
   $("transModeBadge").textContent = isCVT ? "Earth Dreams CVT" : "SKYACTIV-Drive 6AT";
 
   if (STATE.scene3d) STATE.scene3d.buildVehicle(carId);
+  syncProcedureLabels();
   syncSimulation();
   updateMaintenanceAll();
   renderTransDeepDive();
@@ -649,8 +705,30 @@ function init() {
   });
   $("btnJumpMaint").addEventListener("click", () => switchTab("maint"));
 
-  window.addEventListener("resize", () => drawComparisonChart());
+  // Interactive 3D Service Procedure Simulator controls
+  document.querySelectorAll("#procTypePills button").forEach(btn => {
+    btn.addEventListener("click", () => setProcedureStep(btn.dataset.proc, 1));
+  });
+  document.querySelectorAll("#procStepButtons .proc-step-btn").forEach(btn => {
+    btn.addEventListener("click", () => setProcedureStep(STATE.procType, parseInt(btn.dataset.step, 10)));
+  });
+  $("btnFinishProc").addEventListener("click", () => {
+    const cfg = SERVICE_PROCEDURES[STATE.procType];
+    if (cfg) {
+      cfg.itemIds.forEach(id => { STATE.lastServicedKm[STATE.carId][id] = STATE.odoKm; });
+    }
+    setProcedureStep(STATE.procType, 0);
+    STATE.scene3d.focusCamera("full");
+    $("camPills").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.cam === "full"));
+    updateMaintenanceAll();
+  });
 
+  window.addEventListener("resize", () => {
+    drawComparisonChart();
+    redrawAllWearCanvases();
+  });
+
+  syncProcedureLabels();
   syncSimulation();
   updateMaintenanceAll();
   renderTransDeepDive();

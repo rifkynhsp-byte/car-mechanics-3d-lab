@@ -24,8 +24,8 @@
       <div class="brand">
         <div class="brand-logo">3D</div>
         <div>
-          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab</div>
-          <div class="brand-sub">4-Stroke Engine · CVT vs 6-Speed AT · Per-KM Wear Visualizer</div>
+          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab <span class="badge green" style="margin-left:6px;">v2.0 CAD Cutaway</span></div>
+          <div class="brand-sub">16-Valve Engine · 24-Vane Torque Converter · 96-Element CVT vs Compound Planetary 6AT · HD Wear Cutaways</div>
         </div>
       </div>
 
@@ -52,62 +52,89 @@
       <!-- ==================== TAB 1: 3D POWERTRAIN & EXPLODE LAB ==================== -->
       <section class="tab-panel active" id="tab-lab">
         <div class="lab-grid">
-          <div class="viewport-card">
-            <canvas id="canvas3d"></canvas>
-            <div id="labelsOverlay"></div>
+          <div class="lab-main-col">
+            <div class="viewport-card">
+              <canvas id="canvas3d"></canvas>
+              <div id="labelsOverlay"></div>
 
-            <!-- Camera & Shell Pills -->
-            <div class="vp-top-left">
-              <div class="glass-pill" id="camPills">
-                <button class="active" data-cam="full">Full Powertrain</button>
-                <button data-cam="engine">4-Stroke Engine</button>
-                <button data-cam="trans">Gearbox Cutaway</button>
+              <!-- Camera & Shell Pills -->
+              <div class="vp-top-left">
+                <div class="glass-pill" id="camPills">
+                  <button class="active" data-cam="full">Full Powertrain</button>
+                  <button data-cam="engine">16V Engine</button>
+                  <button data-cam="valvetrain">Valves &amp; Chain</button>
+                  <button data-cam="tc">24-Vane TC</button>
+                  <button data-cam="trans">Gearbox Cutaway</button>
+                  <button data-cam="brakes">Struts &amp; Brakes</button>
+                </div>
+                <div class="glass-pill">
+                  <button class="active" id="btnToggleShell">Spaceframe Shell</button>
+                </div>
               </div>
-              <div class="glass-pill">
-                <button class="active" id="btnToggleShell">Ghost Car Shell</button>
+
+              <!-- Time-Scale Slow Motion Pills -->
+              <div class="vp-top-right">
+                <div class="glass-pill" id="speedPills">
+                  <button data-ts="0">⏸ Pause</button>
+                  <button data-ts="0.18">🔬 Slow-Mo</button>
+                  <button class="active" data-ts="1">▶ Live</button>
+                </div>
+                <div class="hud-box" style="font-size:11px;color:#CBD5E1;max-width:240px;">
+                  <span style="color:#38BDF8;font-weight:700;">4-Stroke Phasing (1-3-4-2):</span>
+                  Cyan = Intake Mist · Amber = Compress · <span style="color:#FB923C;font-weight:700;">Orange = Spark/Power</span> · Grey = Exhaust
+                </div>
+              </div>
+
+              <!-- Bottom Live Telemetry HUD -->
+              <div class="vp-bottom">
+                <div class="hud-box telemetry-strip">
+                  <div class="tel-item">
+                    <div class="tl">Engine Speed</div>
+                    <div class="tv" id="hudRpm">1,450 <span style="font-size:11px;color:#94A3B8;">rpm</span></div>
+                    <div class="ts" id="hudEngineCode">L15Z1 i-VTEC</div>
+                  </div>
+                  <div class="tel-item">
+                    <div class="tl" id="hudRatioTitle">CVT Pulley Ratio</div>
+                    <div class="tv" id="hudRatio">1.65 : 1</div>
+                    <div class="ts" id="hudGearSub">Stepless Variator</div>
+                  </div>
+                  <div class="tel-item">
+                    <div class="tl">Road Speed</div>
+                    <div class="tv" id="hudSpeed">45 <span style="font-size:11px;color:#94A3B8;">km/h</span></div>
+                    <div class="ts" id="hudWheelRpm">Wheel 370 rpm</div>
+                  </div>
+                  <div class="tel-item">
+                    <div class="tl">Torque Converter</div>
+                    <div class="tv" id="hudLockup" style="font-size:14.5px;color:#10B981;">LOCKED 1:1</div>
+                    <div class="ts" id="hudFluidName">Honda HCF-2</div>
+                  </div>
+                </div>
+
+                <div class="hud-box" style="font-size:11px;color:#94A3B8;">
+                  🖱 Drag to orbit 360° · Scroll to zoom · Click any 3D part or pin
+                </div>
               </div>
             </div>
 
-            <!-- Time-Scale Slow Motion Pills -->
-            <div class="vp-top-right">
-              <div class="glass-pill" id="speedPills">
-                <button data-ts="0">⏸ Pause</button>
-                <button data-ts="0.18">🔬 Slow-Mo</button>
-                <button class="active" data-ts="1">▶ Live</button>
-              </div>
-              <div class="hud-box" style="font-size:11px;color:#CBD5E1;max-width:235px;">
-                <span style="color:#38BDF8;font-weight:700;">4-Stroke Glow:</span>
-                Cyan = Intake · Amber = Compress · <span style="color:#FB923C;font-weight:700;">Orange = Spark/Power</span> · Grey = Exhaust
-              </div>
-            </div>
-
-            <!-- Bottom Live Telemetry HUD -->
-            <div class="vp-bottom">
-              <div class="hud-box telemetry-strip">
-                <div class="tel-item">
-                  <div class="tl">Engine Speed</div>
-                  <div class="tv" id="hudRpm">1,450 <span style="font-size:11px;color:#94A3B8;">rpm</span></div>
-                  <div class="ts" id="hudEngineCode">L15Z1 i-VTEC</div>
+            <!-- Interactive 3D Step-by-Step Maintenance Simulator -->
+            <div class="card service-sim-card">
+              <div class="service-sim-head">
+                <div>
+                  <h2 class="card-title" style="margin-bottom:2px;">🔧 Interactive 3D Service Procedure Simulator</h2>
+                  <p class="card-sub" style="margin-bottom:0;" id="serviceStepDesc">Choose a maintenance job below to animate draining old fluid, removing worn parts, and refilling fresh spec fluid in 3D.</p>
                 </div>
-                <div class="tel-item">
-                  <div class="tl" id="hudRatioTitle">CVT Pulley Ratio</div>
-                  <div class="tv" id="hudRatio">1.65 : 1</div>
-                  <div class="ts" id="hudGearSub">Stepless Variator</div>
-                </div>
-                <div class="tel-item">
-                  <div class="tl">Road Speed</div>
-                  <div class="tv" id="hudSpeed">45 <span style="font-size:11px;color:#94A3B8;">km/h</span></div>
-                  <div class="ts" id="hudWheelRpm">Wheel 370 rpm</div>
-                </div>
-                <div class="tel-item">
-                  <div class="tl">Torque Converter</div>
-                  <div class="tv" id="hudLockup" style="font-size:14.5px;color:#10B981;">LOCKED 1:1</div>
-                  <div class="ts" id="hudFluidName">Honda HCF-2</div>
+                <div class="proc-pills" id="procTypePills">
+                  <button class="btn sm active" data-proc="oil_service">🛢 Oil &amp; Filter Change</button>
+                  <button class="btn sm" data-proc="trans_service" id="btnProcTrans">⚙️ CVT HCF-2 Drain &amp; Fill</button>
+                  <button class="btn sm" data-proc="plug_service">⚡ Iridium Spark Plugs</button>
                 </div>
               </div>
-
-              <div class="hud-box" style="font-size:11px;color:#94A3B8;">
-                🖱 Drag to orbit 360° · Scroll to zoom · Click any 3D part or label
+              <div class="proc-steps-row" id="procStepButtons">
+                <button class="proc-step-btn" data-step="1" id="lblStep1">1. Open Drain &amp; Stream Old Oil</button>
+                <button class="proc-step-btn" data-step="2" id="lblStep2">2. Spin Off Clogged Oil Filter</button>
+                <button class="proc-step-btn" data-step="3" id="lblStep3">3. Torque New Filter &amp; Washer</button>
+                <button class="proc-step-btn" data-step="4" id="lblStep4">4. Open Cap &amp; Pour Fresh 0W-20</button>
+                <button class="btn emerald sm" id="btnFinishProc">✓ Complete &amp; Reset KM</button>
               </div>
             </div>
           </div>
