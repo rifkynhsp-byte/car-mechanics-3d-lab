@@ -4,6 +4,7 @@
  */
 import { CarMechanics3D } from "./scene3d.js";
 import { drawWearComparisonCanvas } from "./js/wear_canvases.js";
+import { initLearn, showLearnTab, learnCarChanged } from "./learn.js";
 
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString("en-US");
@@ -81,6 +82,24 @@ const PART_INFO = {
   }
 };
 
+/* MG ZS 1.5 Lux: what is different, per part. Only facts from MG's own sheet and manual, or marked as general. */
+const MG_PART = {
+  engine_block: "1.5 litre, double overhead cam, 16 valves, variable timing on both cams, port injection, 11.5:1. No turbo. 114 PS at 6,000 rpm.",
+  spark_plugs: "One coil and one plug per cylinder. The plug type is not in the owner's manual, so match it by VIN.",
+  oil_pan: "4.1 L of ACEA C5 0W-20 in the UK manual. The dipstick handle and the oil cap are easy to see on top of the engine.",
+  oil_filter: "Change it with every oil change. Match the filter by VIN.",
+  air_box: "The engine air filter box sits on top of the engine, so this is the easiest job on the car.",
+  belt_drive: "One ribbed belt. Look for cracks, shiny ribs and fraying.",
+  radiator: "5.4 L of glycol OAT coolant. Do not mix it with another type. The coolant cap is black, on the expansion tank.",
+  torque_converter: "Drawn as a typical unit for this kind of gearbox. MG does not publish a drawing for owners.",
+  transmission: "CVT with a manual mode that holds fixed steps. MG does not publish the ratios. Other ZS versions have a normal 4-speed automatic, so check yours before you buy fluid.",
+  engine_mounts: "Same idea as the other two cars. Vibration at idle in D with the AC on is the usual first sign of wear.",
+  steering_sys: "Electric power steering, no fluid. A yellow steering lamp means less help, a flashing red one means heavy steering.",
+  ball_joints: "MacPherson struts in front. The rear is a torsion beam: simpler than the CX-5, with fewer joints to wear.",
+  drivetrain_clutch: "Front-wheel drive. The cutaway pedal clutch in the model is a teaching part. Your car has no clutch pedal.",
+  brakes: "Discs on all four wheels, ventilated in front and solid at the rear. DOT 4 fluid, 0.75 L."
+};
+
 const STATE = {
   carId: "mobilio_2015",
   shiftRange: "D",
@@ -97,7 +116,7 @@ const STATE = {
   odoKm: 12000,
   severeMode: false,
   // Stores odometer km when each maintenance item was last serviced (default 0)
-  lastServicedKm: { mobilio_2015: {}, cx5_2014: {} },
+  lastServicedKm: Object.fromEntries(Object.keys(window.VEHICLE_DATA).map(id => [id, {}])),
   selectedPart: "transmission",
   procType: "oil_service",
   procStep: 0,
@@ -134,14 +153,14 @@ function computeWearMap() {
 /* ==================== KINEMATICS: CVT vs 6-SPEED AT ==================== */
 function computeKinematicsForCar(carId, speedKmh, throttlePct) {
   const v = window.VEHICLE_DATA[carId];
-  const tireCircM = carId === "mobilio_2015" ? 1.93 : 2.26; // 185/65R15 vs 225/65R17
+  const tireCircM = v.tireCircM;
   const wheelRpm = (speedKmh * 1000 / 60) / tireCircM;
   const fd = v.specs.finalDrive;
 
-  if (carId === "mobilio_2015") {
+  if (v.feat.cvt) {
     // CVT kinematics
     let ratio;
-    if (STATE.carId === "mobilio_2015" && STATE.manualCvt) {
+    if (STATE.carId === carId && STATE.manualCvt) {
       ratio = STATE.manualCvtRatio;
     } else if (speedKmh < 3) {
       ratio = v.specs.maxRatio;
@@ -161,7 +180,7 @@ function computeKinematicsForCar(carId, speedKmh, throttlePct) {
     // 6-Speed Stepped Automatic (Mazda FW6A-EL)
     const ratios = v.specs.gearRatios;
     let gNum = 1;
-    if (STATE.carId === "cx5_2014" && STATE.manualAt) {
+    if (STATE.carId === carId && STATE.manualAt) {
       gNum = STATE.manualAtGear;
     } else {
       // Shift thresholds shift higher with heavier throttle!
@@ -221,20 +240,18 @@ function syncSimulation() {
     STATE.scene3d.steeringDeg = STATE.steerDeg;
   }
 
-  const vtecOn = STATE.carId === "mobilio_2015" && effRpm >= 4200;
+  const vtecOn = v.feat.vtec && effRpm >= 4200;
   $("hudRpm").innerHTML = `${fmt(effRpm)} <span style="font-size:11px;color:#94A3B8;">rpm</span>`;
-  $("hudEngineCode").textContent = STATE.carId === "mobilio_2015"
-    ? (vtecOn ? "L15Z1 · i-VTEC HIGH CAM ✓" : "L15Z1 1.5L i-VTEC")
-    : "SKYACTIV-G 13:1 DOHC GDI";
+  $("hudEngineCode").textContent = vtecOn ? v.hud.engineHigh : v.hud.engine;
   $("hudEngineCode").style.color = vtecOn ? "#34D399" : "";
-  $("hudRatioTitle").textContent = STATE.carId === "mobilio_2015" ? "Shift & CVT Ratio" : "Shift & 6AT Gear";
+  $("hudRatioTitle").textContent = v.hud.ratioTitle;
   $("hudRatio").textContent = STATE.shiftRange === "P" ? "P (PAWL LOCK)"
     : (STATE.shiftRange === "N" ? "N (OPEN)"
       : (STATE.shiftRange === "R" ? "R (REVERSE)"
-        : (STATE.carId === "mobilio_2015" ? `D · ${k.ratio.toFixed(2)}:1` : `${k.gear} (${k.ratio.toFixed(2)})`)));
+        : (v.feat.cvt ? `D · ${k.ratio.toFixed(2)}:1` : `${k.gear} (${k.ratio.toFixed(2)})`)));
   $("hudGearSub").textContent = STATE.shiftRange === "P" ? "Parking Pawl Engaged · Clutches Open"
     : (STATE.shiftRange === "N" ? "All Forward/Reverse Clutches Open"
-      : (STATE.shiftRange === "R" ? (STATE.carId === "mobilio_2015" ? "DNR Reverse Wet Brake Clamped" : "Reverse: C3 + B2 Clamped")
+      : (STATE.shiftRange === "R" ? v.hud.reverse
         : (STATE.clutchPct > 45 ? `Clutch Disengaged (${STATE.clutchPct}%)` : k.clutchesTxt)));
   const effSpd = inNeutralOrPark || STATE.clutchPct >= 80 ? 0 : STATE.speedKmh;
   $("hudSpeed").innerHTML = `${fmt(effSpd)} <span style="font-size:11px;color:#94A3B8;">km/h</span>`;
@@ -243,10 +260,10 @@ function syncSimulation() {
     : (inNeutralOrPark || STATE.clutchPct > 45 ? "CLUTCH OPEN"
       : (STATE.speedKmh < 2 ? "IDLE CREEP" : (k.locked && STATE.shiftRange === "D" ? "LOCKED 1:1 ✓" : "FLUID TORQUE ×")));
   $("hudLockup").style.color = (k.locked && STATE.shiftRange === "D" && STATE.clutchPct <= 20) ? "#10B981" : "#F59E0B";
-  $("hudFluidName").textContent = STATE.carId === "mobilio_2015" ? "Honda HCF-2 Fluid" : "Mazda Blue ATF-FZ";
+  $("hudFluidName").textContent = v.hud.fluid;
 
   $("activeClutchesNote").textContent = k.clutchesTxt;
-  if (!STATE.manualAt && STATE.carId === "cx5_2014") {
+  if (!STATE.manualAt && !v.feat.cvt) {
     document.querySelectorAll("#gearButtons .gear-btn").forEach(b => {
       b.classList.toggle("active", parseInt(b.dataset.g, 10) === k.gearNum);
     });
@@ -260,11 +277,12 @@ function renderPartInspector(partId) {
   document.querySelectorAll("#bomStrip .bom-chip").forEach(c => c.classList.toggle("active", c.dataset.part === partId));
   const info = PART_INFO[partId] || PART_INFO.transmission;
   const v = currentVehicle();
+  const isMg = STATE.carId === "mg_zs_lux";
   const { partMaxRatio } = computeWearMap();
   const r = partMaxRatio[partId] || 0;
 
   $("partTitle").textContent = info.title;
-  $("partDesc").innerHTML = `<strong>How it works:</strong> ${info.how}<br/><br/><strong>Mobilio vs CX-5:</strong> ${info.diff}`;
+  $("partDesc").innerHTML = `<strong>How it works:</strong> ${info.how}<br/><br/><strong>${isMg ? "On the MG ZS" : "Mobilio vs CX-5"}:</strong> ${isMg ? MG_PART[partId] || MG_PART.transmission : info.diff}`;
 
   const hb = $("partHealthBadge");
   if (r >= 1.02) {
@@ -430,20 +448,37 @@ const SERVICE_PROCEDURES = {
   }
 };
 
+/* The MG has its own wording where the shared text names a Honda or Mazda figure. */
+const MG_PROC = {
+  oil_service: { labels: { 0: "1. Open Drain Plug & Drain Old Oil" }, descs: {
+    0: "Step 1: Warm engine, car safe on stands. Open the sump plug and let the old oil run out. The plug torque is not in the owner's manual: ask the dealer or use the workshop manual.",
+    3: "Step 4: Fill about 3.5 L first, wait, read the dipstick, then top up slowly. Full amount with filter is 4.1 L of ACEA C5 0W-20 (UK manual)." } },
+  trans_service: { labels: { 3: "4. Refill Approved CVT Fluid" }, descs: {
+    2: "Step 3: New sealing washer on the plug. Measure exactly how much came out, because that is how much goes back in.",
+    3: "Step 4: Use only the CVT fluid approved for your VIN (MG manuals name Shell SL-2100). The level is set at a fixed fluid temperature, so this is a workshop job." } },
+  plug_service: { labels: { 2: "3. Check the New Plugs", 3: "4. Tighten Plugs & Coils" }, descs: {
+    1: "Step 2: Cold engine only. Use a spark plug socket with a rubber or magnet insert, and turn slowly.",
+    2: "Step 3: Compare the new plug with the old one: same thread, same length. Do not bend fine-tip electrodes.",
+    3: "Step 4: Start every plug by hand for the first turns. Then use a torque wrench with the workshop manual value for your engine." } }
+};
+function procText(kind, idx) {
+  const own = STATE.carId === "mg_zs_lux" && MG_PROC[STATE.procType]?.[kind]?.[idx];
+  return own || SERVICE_PROCEDURES[STATE.procType][kind][idx];
+}
+
 function syncProcedureLabels() {
-  const isCVT = STATE.carId === "mobilio_2015";
   const transBtn = $("btnProcTrans");
-  if (transBtn) transBtn.textContent = isCVT ? "⚙️ CVT HCF-2 Drain & Fill" : "⚙️ Blue ATF-FZ Drain & Fill";
+  if (transBtn) transBtn.textContent = currentVehicle().hud.transBtn;
   const cfg = SERVICE_PROCEDURES[STATE.procType];
   if (!cfg) return;
-  cfg.labels.forEach((txt, idx) => {
+  cfg.labels.forEach((_, idx) => {
     const el = $(`lblStep${idx + 1}`);
-    if (el) el.textContent = txt;
+    if (el) el.textContent = procText("labels", idx);
   });
   document.querySelectorAll("#procTypePills button").forEach(b => b.classList.toggle("active", b.dataset.proc === STATE.procType));
   document.querySelectorAll("#procStepButtons .proc-step-btn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.step, 10) === STATE.procStep));
   $("serviceStepDesc").textContent = STATE.procStep > 0
-    ? cfg.descs[STATE.procStep - 1]
+    ? procText("descs", STATE.procStep - 1)
     : "Click Step 1 → 4 below to animate draining old fluid, removing worn parts, and refilling fresh spec fluid directly on the 3D cutaway.";
 }
 
@@ -460,12 +495,11 @@ function setProcedureStep(procType, stepIdx) {
 
 /* ==================== TAB 3: RETINA TECHNICAL WEAR CUTAWAY CANVASES ==================== */
 function redrawAllWearCanvases() {
-  const isCVT = STATE.carId === "mobilio_2015";
   document.querySelectorAll(".wear-canvas").forEach(cv => {
     const vtype = cv.dataset.vtype;
     const ratio = parseFloat(cv.dataset.ratio || "0");
     const age = parseFloat(cv.dataset.age || "0");
-    drawWearComparisonCanvas(cv, vtype, ratio, age, isCVT);
+    drawWearComparisonCanvas(cv, vtype, ratio, age, currentVehicle());
   });
 }
 
@@ -522,7 +556,7 @@ function updateMaintenanceAll() {
 
       <canvas class="wear-canvas" data-vtype="${item.visualType}" data-ratio="${ratio.toFixed(4)}" data-age="${age}"></canvas>
 
-      <div style="font-size:11.6px;color:#CBD5E1;line-height:1.45;">${item.whatHappens}</div>
+      <div style="font-size:11.6px;color:#CBD5E1;line-height:1.45;">${item.whatHappens}${item.guide ? ' <span style="color:#94A3B8;">Interval: general workshop guide, not an MG figure. Your service book decides.</span>' : ""}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:4px;gap:6px;flex-wrap:wrap;">
         <span style="font-size:10.8px;color:#64748B;">DIY: ${item.diyDifficulty}</span>
         <div style="display:flex;gap:5px;">
@@ -586,6 +620,7 @@ function renderSpecsAndMatrix() {
   };
   $("tblSpecsMobilio").querySelector("tbody").innerHTML = rowsFor(window.VEHICLE_DATA.mobilio_2015);
   $("tblSpecsCx5").querySelector("tbody").innerHTML = rowsFor(window.VEHICLE_DATA.cx5_2014);
+  $("tblSpecsMg").querySelector("tbody").innerHTML = rowsFor(window.VEHICLE_DATA.mg_zs_lux);
 
   const v = currentVehicle();
   $("matrixCarBadge").textContent = v.name;
@@ -608,16 +643,17 @@ function switchTab(tabId) {
   if (tabId === "trans") renderTransDeepDive();
   if (tabId === "maint") updateMaintenanceAll();
   if (tabId === "specs") renderSpecsAndMatrix();
+  showLearnTab(tabId);
 }
 
 function switchCar(carId) {
   STATE.carId = carId;
   STATE.procStep = 0;
   document.querySelectorAll(".car-btn").forEach(b => b.classList.toggle("active", b.dataset.car === carId));
-  const isCVT = carId === "mobilio_2015";
+  const isCVT = currentVehicle().feat.cvt;
   $("cvtControlsBox").style.display = isCVT ? "block" : "none";
   $("at6ControlsBox").style.display = isCVT ? "none" : "block";
-  $("transModeBadge").textContent = isCVT ? "Earth Dreams CVT" : "SKYACTIV-Drive 6AT";
+  $("transModeBadge").textContent = currentVehicle().hud.badge;
 
   if (STATE.scene3d) STATE.scene3d.buildVehicle(carId);
   syncProcedureLabels();
@@ -625,6 +661,15 @@ function switchCar(carId) {
   updateMaintenanceAll();
   renderTransDeepDive();
   renderSpecsAndMatrix();
+  learnCarChanged(carId);
+}
+
+/* Used by the lessons and the trouble finder: open the 3D model on one part. */
+function openPart3d(partId) {
+  switchTab("lab");
+  STATE.scene3d.selectPart(partId);
+  STATE.scene3d.focusOnPart(partId);
+  window.scrollTo({ top: 0 });
 }
 
 /* ==================== INIT & EVENT LISTENERS ==================== */
@@ -729,11 +774,11 @@ function init() {
         D: "D · Forward Drive Engaged"
       };
       $("valRange").textContent = rangeDescs[STATE.shiftRange];
-      if (STATE.carId === "cx5_2014" && (STATE.shiftRange === "R" || STATE.shiftRange === "N")) {
+      if (!currentVehicle().feat.cvt && (STATE.shiftRange === "R" || STATE.shiftRange === "N")) {
         STATE.manualAt = true;
         $("chkManualAt").checked = true;
         STATE.manualAtGear = STATE.shiftRange === "R" ? -1 : 0;
-      } else if (STATE.carId === "cx5_2014" && STATE.shiftRange === "D" && STATE.manualAtGear <= 0) {
+      } else if (!currentVehicle().feat.cvt && STATE.shiftRange === "D" && STATE.manualAtGear <= 0) {
         STATE.manualAt = false;
         $("chkManualAt").checked = false;
         STATE.manualAtGear = 1;
@@ -845,6 +890,7 @@ function init() {
     redrawAllWearCanvases();
   });
 
+  initLearn({ carId: STATE.carId, openPart3d });
   syncProcedureLabels();
   syncSimulation();
   updateMaintenanceAll();

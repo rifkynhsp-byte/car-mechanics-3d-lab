@@ -2,10 +2,17 @@
  * Sample Vehicles:
  * 1) 2015 Honda Mobilio 1.5L (DD4) — L15Z1 i-VTEC + Earth Dreams CVT (HCF-2)
  * 2) 2014 Mazda CX-5 (KE) — SKYACTIV-G 2.0L/2.5L + SKYACTIV-Drive FW6A-EL 6-Speed AT (ATF-FZ)
+ * 3) MG ZS 1.5 Lux CVT (first generation, facelift) — from MG's specification sheet and 2023 owner's manual
+ * feat = what the 3D model must build for that car; hud = short texts for the live display.
  */
 window.VEHICLE_DATA = {
   mobilio_2015: {
     id: "mobilio_2015",
+    short: "Mobilio",
+    tireCircM: 1.93, // 185/65R15
+    feat: { cvt: true, vtec: true, gdi: false, header421: false, rearDrum: true, awd: false, coolant: 0x0284c7, coolantDrop: 0x38bdf8, coolantCss: "#0284C7", filter: 0x1d4ed8, filterCss: "#3B82F6", frame: 0x3b82f6, glass: 0x60a5fa, caliper: 0x2563eb, transFluid: 0xe07a5f, transSolenoid: [0xf59e0b, 0xb45309], transDrop: 0xe07a5f, transPulse: 0xfdba74,
+      pins: { block: "L15Z1 1.5L 16V i-VTEC Block", radiator: "27-Fin Radiator (Type 2 Blue)", tc: "32-Vane TC + Sprag Stator", trans: "Steel Push-Belt & Variators (HCF-2)", drive: "Tripod/Rzeppa CVs & Diaphragm Clutch Pod", brakes: "14-Ball Hub, Calipers & Rear Drum" } },
+    hud: { engine: "L15Z1 1.5L i-VTEC", engineHigh: "L15Z1 · i-VTEC HIGH CAM ✓", ratioTitle: "Shift & CVT Ratio", fluid: "Honda HCF-2 Fluid", badge: "Earth Dreams CVT", reverse: "DNR Reverse Wet Brake Clamped", transBtn: "⚙️ CVT HCF-2 Drain & Fill" },
     name: "2015 Honda Mobilio 1.5 (DD4)",
     badge: "CVT · Pulley & Steel Push-Belt",
     bodyType: "mpv",
@@ -233,6 +240,11 @@ window.VEHICLE_DATA = {
 
   cx5_2014: {
     id: "cx5_2014",
+    short: "CX-5",
+    tireCircM: 2.26, // 225/65R17
+    feat: { cvt: false, vtec: false, gdi: true, header421: true, rearDrum: false, awd: true, coolant: 0x16a34a, coolantDrop: 0x4ade80, coolantCss: "#16A34A", filter: 0x1e293b, filterCss: "#94A3B8", frame: 0xef4444, glass: 0xf87171, caliper: 0xdc2626, transFluid: 0x0ea5e9, transSolenoid: [0x38bdf8, 0x0284c7], transDrop: 0x0ea5e9, transPulse: 0x38bdf8,
+      pins: { block: "SKYACTIV-G 13:1 DOHC Block", radiator: "27-Fin Radiator (FL22 Green)", tc: "SKYACTIV Multi-Plate Lock-Up TC", trans: "", drive: "Tripod/Rzeppa CVs & i-ACTIV AWD Clutch", brakes: "14-Ball Hub & 4-Wheel Discs" } },
+    hud: { engine: "SKYACTIV-G 13:1 DOHC GDI", ratioTitle: "Shift & 6AT Gear", fluid: "Mazda Blue ATF-FZ", badge: "SKYACTIV-Drive 6AT", reverse: "Reverse: C3 + B2 Clamped", transBtn: "⚙️ Blue ATF-FZ Drain & Fill" },
     name: "2014 Mazda CX-5 (KE SKYACTIV)",
     badge: "6-Speed AT · Planetary & Wide Lock-Up",
     bodyType: "suv",
@@ -259,7 +271,7 @@ window.VEHICLE_DATA = {
       brakes: "4-Wheel Discs (Front Ventilated Disc · Rear Solid Disc)",
       timingSystem: "Dual-Overhead-Cam Roller Timing Chain (oil-lubricated)",
       engineOilSpec: "Mazda Moly SAE 0W-20 (or 5W-30 API SN/SP, ILSAC GF-5/6)",
-      engineOilCap: "4.2 L with filter (2.0L PE-VPS) / 4.5 L (2.5L PY-VPS)",
+      engineOilCap: "4.2 L with filter (2.0L PE-VPS) / 4.5 L (2.5L PY-VPS). Mazda USA sheet says 4.0 / 4.3 L: fill by dipstick",
       transFluidSpec: "Mazda Genuine ATF-FZ ONLY (Distinctive Blue low-viscosity!)",
       transFluidCap: "3.5–4.0 L (drain & fill) / 7.8 L (total dry fill)",
       coolantSpec: "Mazda FL22 Long-Life Coolant (Dark Green, premixed)",
@@ -455,6 +467,70 @@ window.VEHICLE_DATA = {
         whatHappens: "Factory FL22 lasts 10 years / 192,000 km first fill (then every 5 yrs / 96,000 km). Note: a 2014 CX-5 is now >10 years old, so its first FL22 coolant change is DUE by age even at low km!",
         diyDifficulty: "Easy–Moderate"
       }
+    ]
+  },
+
+  mg_zs_lux: {
+    id: "mg_zs_lux",
+    short: "MG ZS",
+    name: "MG ZS 1.5 Lux CVT (facelift)",
+    tireCircM: 2.10, // 215/55R17
+    badge: "CVT · Pulley & Steel Belt",
+    bodyType: "suv",
+    accent: "#EA580C",
+    fluidColorHex: "#D9A441",
+    coolantColorHex: "#EC4899",
+    feat: { cvt: true, vtec: false, gdi: false, header421: false, rearDrum: false, awd: false, coolant: 0xec4899, coolantDrop: 0xf9a8d4, coolantCss: "#EC4899", filter: 0x334155, filterCss: "#FB923C", frame: 0xfb923c, glass: 0xfdba74, caliper: 0x64748b, transFluid: 0xd9a441, transSolenoid: [0xf59e0b, 0xb45309], transDrop: 0xd9a441, transPulse: 0xfcd34d,
+      pins: { block: "1.5L DOHC 16V DVVT Block", radiator: "Radiator (OAT Coolant)", tc: "Torque Converter", trans: "Steel Belt & Pulleys (CVT)", drive: "CV Joints & Clutch Teaching Pod", brakes: "Hub & 4-Wheel Discs" } },
+    hud: { engine: "1.5L DOHC DVVT", ratioTitle: "CVT Ratio (typical value)", fluid: "CVT Fluid", badge: "MG CVT", reverse: "Reverse Clutch Clamped", transBtn: "⚙️ CVT Fluid Drain & Fill" },
+    summary: "Small front-wheel-drive SUV. A simple 1.5 litre engine without turbo works with a CVT: two pulleys and a steel belt instead of gears. The 3D model shows how this type of CVT works; it is not a drawing of MG's own gearbox. MG does not publish the CVT ratios, so the live ratio uses typical values.",
+    specs: {
+      engineCode: "1.5L DOHC 16V DVVT, port injection, inline-4",
+      displacement: "1,498 cc (75.0 × 84.8 mm)",
+      compression: "11.5 : 1 (multi-point port injection)",
+      power: "114 PS (84 kW) @ 6,000 rpm",
+      torque: "150 Nm @ 4,500 rpm",
+      redlineRpm: 6400,
+      idleRpm: 750,
+      transType: "CVT",
+      transCode: "CVT with manual (Tiptronic) mode",
+      ratiosLabel: "Not published by MG. The simulator uses typical CVT values.",
+      minRatio: 0.41,
+      maxRatio: 2.53,
+      finalDrive: 5.4,
+      lockupSpeedKmh: 22,
+      drivetrain: "Front-Wheel Drive (FWD)",
+      brakes: "Front Ventilated Disc · Rear Solid Disc",
+      timingSystem: "Not stated in the MG documents used here. Ask the dealer.",
+      engineOilSpec: "ACEA C5 0W-20 (UK manual)",
+      engineOilCap: "4.1 L",
+      transFluidSpec: "CVT fluid. MG manuals name Shell SL-2100",
+      transFluidCap: "amount not confirmed for this model",
+      coolantSpec: "Glycol OAT",
+      coolantCap: "5.4 L",
+      sparkPlugSpec: "Match by VIN (type not in the owner's manual)",
+      brakeFluidSpec: "DOT 4 (0.75 L)"
+    },
+    howTransWorks: [
+      { title: "1. Smooth start", detail: "A fluid coupling between engine and gearbox lets the car creep and pull away without a clutch pedal. At speed it locks, so nothing slips." },
+      { title: "2. Two pulleys, one steel belt", detail: "Each pulley is two cones. Squeeze the cones together and the belt rides high. Open them and it rides low. That changes the gearing." },
+      { title: "3. No steps", detail: "Low speed: small front pulley, large rear pulley, strong pull. Highway: the other way round, low engine speed. In manual mode the computer holds fixed steps so it feels like gears." },
+      { title: "4. What keeps it alive", detail: "Clean fluid of the right type, no hard starts when cold, and a full stop before changing between R and D." }
+    ],
+    maintenance: [
+      {"id": "engine_oil", "name": "Engine Oil", "part3d": "oil_pan", "intervalKm": 10000, "severeKm": 5000, "intervalMonths": 12, "qty": "4.1 L", "spec": "ACEA C5 0W-20 (UK manual). Hot-climate markets may list another grade", "visualType": "oil", "whatHappens": "Old oil turns dark and thick. It stops protecting the bearings, timing chain and the variable valve timing.", "diyDifficulty": "Easy (once you can lift the car safely)", "guide": false},
+      {"id": "oil_filter", "name": "Engine Oil Filter", "part3d": "oil_filter", "intervalKm": 10000, "severeKm": 5000, "intervalMonths": 12, "qty": "1 pc", "spec": "Filter for the 1.5 (match by VIN)", "visualType": "oil_filter", "whatHappens": "A full filter opens its bypass valve, and dirty oil goes round the engine.", "diyDifficulty": "Easy (change it with every oil change)", "guide": true},
+      {"id": "cabin_filter", "name": "Cabin Air Filter", "part3d": "air_box", "intervalKm": 20000, "severeKm": 10000, "intervalMonths": 12, "qty": "1 pc", "spec": "Pleated or carbon", "visualType": "air_filter", "whatHappens": "Weak air flow, a wet smell and misted windows usually start here.", "diyDifficulty": "Very easy", "guide": true},
+      {"id": "cvt_fluid", "name": "CVT Fluid", "part3d": "transmission", "intervalKm": 60000, "severeKm": 40000, "intervalMonths": 48, "qty": "Measure what drains, refill the same", "spec": "Shell SL-2100 is the CVT fluid MG manuals name. Confirm for your VIN", "visualType": "cvt_fluid", "whatHappens": "The fluid carries the grip between the steel belt and the pulleys. Worn or wrong fluid causes shudder and belt damage.", "diyDifficulty": "Workshop (level is set at a fixed fluid temperature)", "guide": true},
+      {"id": "air_filter", "name": "Engine Air Filter", "part3d": "air_box", "intervalKm": 30000, "severeKm": 15000, "intervalMonths": 24, "qty": "1 pc", "spec": "Dry paper element", "visualType": "air_filter", "whatHappens": "A blocked filter costs power and fuel.", "diyDifficulty": "Very easy (box on top of the engine)", "guide": true},
+      {"id": "brake_fluid", "name": "Brake Fluid, Pads & Discs", "part3d": "brakes", "intervalKm": 40000, "severeKm": 30000, "intervalMonths": 24, "qty": "0.75 L", "spec": "DOT 4", "visualType": "brake", "whatHappens": "Brake fluid takes up water from the air. Then it can boil on a long downhill and the pedal goes soft.", "diyDifficulty": "Moderate (two people, or a pressure bleeder)", "guide": true},
+      {"id": "drive_belt", "name": "Accessory Belt", "part3d": "belt_drive", "intervalKm": 60000, "severeKm": 40000, "intervalMonths": 48, "qty": "1 belt", "spec": "Ribbed belt (match by VIN)", "visualType": "belt", "whatHappens": "It drives the alternator and the AC. If it breaks, the battery stops charging.", "diyDifficulty": "Moderate", "guide": true},
+      {"id": "steering_rack_eps", "name": "Steering Rack, Boots & EPS", "part3d": "steering_sys", "intervalKm": 60000, "severeKm": 40000, "intervalMonths": 36, "qty": "Inspect", "spec": "Electric power steering, no fluid", "visualType": "steering_eps", "whatHappens": "A torn rack boot lets in water and grit. Knocks over small bumps are the first sign.", "diyDifficulty": "Inspect yourself, repair at a workshop", "guide": true},
+      {"id": "ball_joints_arms", "name": "Ball Joints, Tie Rods & Arm Bushes", "part3d": "ball_joints", "intervalKm": 80000, "severeKm": 50000, "intervalMonths": 48, "qty": "Inspect", "spec": "MacPherson strut front, torsion beam rear", "visualType": "ball_joint", "whatHappens": "A torn boot lets the grease out. Play, clunks and uneven tyre wear follow.", "diyDifficulty": "Workshop (wheel alignment afterwards)", "guide": true},
+      {"id": "engine_mounts", "name": "Engine & Gearbox Mounts", "part3d": "engine_mounts", "intervalKm": 80000, "severeKm": 60000, "intervalMonths": 60, "qty": "Inspect", "spec": "Rubber and hydraulic mounts", "visualType": "engine_mount", "whatHappens": "Vibration at idle in D with the AC on usually means a tired mount.", "diyDifficulty": "Moderate", "guide": true},
+      {"id": "cv_axles_clutch", "name": "CV Joint Boots & CVT Clutch", "part3d": "drivetrain_clutch", "intervalKm": 80000, "severeKm": 50000, "intervalMonths": 48, "qty": "Inspect 4 boots", "spec": "CV joint grease", "visualType": "cv_clutch", "whatHappens": "A split boot throws grease on the wheel. A dry joint clicks on full lock.", "diyDifficulty": "Moderate to workshop", "guide": true},
+      {"id": "spark_plugs", "name": "Spark Plugs", "part3d": "spark_plugs", "intervalKm": 60000, "severeKm": 40000, "intervalMonths": 48, "qty": "4 pcs", "spec": "Plug for the 1.5 (match by VIN)", "visualType": "spark_plug", "whatHappens": "A worn gap gives rough idle, weak pull and more fuel use.", "diyDifficulty": "Moderate", "guide": true},
+      {"id": "coolant", "name": "Engine Coolant", "part3d": "radiator", "intervalKm": 100000, "severeKm": 80000, "intervalMonths": 60, "qty": "5.4 L", "spec": "Glycol OAT. Do not mix with other types", "visualType": "coolant", "whatHappens": "Old coolant lets the system rust and the engine run hot.", "diyDifficulty": "Easy to moderate (never open it hot)", "guide": true}
     ]
   }
 };

@@ -116,7 +116,7 @@ export class CarMechanics3D {
 
   buildVehicle(vehicleId) {
     this.vehicleId = vehicleId;
-    const isCVT = vehicleId === "mobilio_2015";
+    const F = this.feat = window.VEHICLE_DATA[vehicleId].feat;
     this._lastCvtR1 = undefined;
 
     while (this.root.children.length) this.root.remove(this.root.children[0]);
@@ -177,8 +177,8 @@ export class CarMechanics3D {
       }
     };
 
-    this.eng = buildDetailedEngine(ctx, isCVT);
-    this.trn = buildTransAndChassis(ctx, isCVT);
+    this.eng = buildDetailedEngine(ctx, F);
+    this.trn = buildTransAndChassis(ctx, F);
 
     this.setShellVisible(this.showShell);
     this.setCadEdgeMode(this.cadEdgeMode);
@@ -342,7 +342,7 @@ export class CarMechanics3D {
       if (stepIdx === 1 && this.trn.transDrainStream) {
         this.trn.transDrainStream.visible = true;
       } else if (stepIdx >= 3 && this.trn.transFluidMat) {
-        this.trn.transFluidMat.color.setHex(this.vehicleId === "mobilio_2015" ? 0xe07a5f : 0x0ea5e9);
+        this.trn.transFluidMat.color.setHex(this.feat.transFluid);
       }
     } else if (procType === "plug_service") {
       this.focusCamera("valvetrain");
@@ -353,7 +353,6 @@ export class CarMechanics3D {
 
   applyWearColors() {
     if (!this.eng || !this.trn) return;
-    const isCVT = this.vehicleId === "mobilio_2015";
 
     const wOil = Math.min(1.5, this.wearRatios.oil_pan || 0);
     const cFresh = new THREE.Color(0xf59e0b), cMid = new THREE.Color(0x78350f), cOld = new THREE.Color(0x141416);
@@ -369,7 +368,7 @@ export class CarMechanics3D {
     }
 
     const wTr = Math.min(1.5, this.wearRatios.transmission || 0);
-    this.trn.transFluidMat.color.copy(new THREE.Color(isCVT ? 0xe07a5f : 0x0ea5e9).lerp(new THREE.Color(0x3b2a1e), Math.min(1, wTr * 0.78)));
+    this.trn.transFluidMat.color.copy(new THREE.Color(this.feat.transFluid).lerp(new THREE.Color(0x3b2a1e), Math.min(1, wTr * 0.78)));
 
     const wAir = Math.min(1.4, this.wearRatios.air_box || 0);
     this.eng.airPleatMat.color.copy(new THREE.Color(0xf8fafc).lerp(new THREE.Color(0x3f3f46), Math.min(1, wAir * 0.82)));
@@ -557,6 +556,7 @@ export class CarMechanics3D {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this._lastT) / 1000);
     this._lastT = now;
+    if (!this.canvas.clientWidth) return; // tab is hidden: save the battery
 
     // 1. Smooth Explode + Service Offset
     this.explodeCurrent += (this.explodeTarget - this.explodeCurrent) * Math.min(1, dt * 8);
@@ -579,7 +579,7 @@ export class CarMechanics3D {
       if (this.eng.throttlePlate) this.eng.throttlePlate.rotation.y = (this.throttlePct / 100) * 1.35;
 
       // Honda i-VTEC High-Cam Locking Pin Solenoid Glow (>= 4,200 rpm)!
-      const vtecActive = this.vehicleId === "mobilio_2015" && this.engineRpm >= 4200;
+      const vtecActive = this.feat.vtec && this.engineRpm >= 4200;
       if (this.eng.vtecSolenoidMat) {
         this.eng.vtecSolenoidMat.emissive.setHex(vtecActive ? 0x10b981 : 0x000000);
         this.eng.vtecSolenoidMat.emissiveIntensity = vtecActive ? 0.9 : 0.0;
@@ -688,7 +688,7 @@ export class CarMechanics3D {
         pt.mesh.position.set(px, Math.sin(pt.ringAng + 0.08) * rMajor, Math.cos(pt.ringAng + 0.08) * rMajor);
       }
 
-      if (this.vehicleId === "mobilio_2015") this._updateCVT(dt, wEngine);
+      if (this.feat.cvt) this._updateCVT(dt, wEngine);
       else this._updateAT6(dt, wEngine);
 
       // Parking Pawl Mechanical Lock (drops into 12T Parking Gear in "P", lifts clear in R/N/D!)

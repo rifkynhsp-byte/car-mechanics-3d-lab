@@ -1,4 +1,22 @@
-# 3D Car Mechanics & Maintenance Lab (v4.0 Whole-Car CAD Workstation)
+# 3D Car Mechanics & Maintenance Lab
+
+**Three cars:** 2015 Honda Mobilio 1.5, 2014 Mazda CX-5, MG ZS 1.5 Lux CVT (first generation, facelift).
+
+**New tabs**
+- **Photos, Body Kit & Detailing:** licensed photos inside and outside, a clickable 3D body that comes apart, eight body kit parts, paint stages.
+- **Safety Tech:** which car has what, how each system works, how it shows a fault, crash test results.
+- **Maintenance 101 and 201:** 24 lessons with ticks that are saved in the browser, plus a quiz.
+- **If Something Happens:** 36 problems, each with how urgent it is, what to do now, and the part in 3D.
+
+**Where the numbers come from:** the MG figures are from MG's Philippine specification sheet and the 2023 UK owner's manual. MG service intervals marked "general workshop guide" are not MG figures. MG does not publish its CVT ratios, so the simulator uses typical values. The 3D body is a sketch from main measurements, not a scan. Sources are listed in the Safety tab, photo credits in `docs/img/CREDITS.md`.
+
+**Add a car:** one entry in `docs/data/vehicles.js` (`feat` tells the 3D model what to build), photos and safety rows in `docs/data/learn.js`, a shape in `docs/body3d.js`.
+
+This is a learning page, not a workshop manual.
+
+---
+
+## The cutaway model (Mobilio and CX-5 in detail)
 
 Interactive **Three.js PBR Whole-Car Mechanical Cutaway, Sub-Assembly Isolation Workstation & 4× Micron Loupe Per-KM Maintenance Web App** covering not just the 16-valve engine and CVT/6AT gearboxes, but **Hydraulic Engine & Transaxle Mounts, Cutaway Spherical Ball Joints & Hydro-Bushings, Brushless Electric Power Steering (EPS) & Rack-and-Pinion, and Full FWD/AWD Drivetrain & Wet/Dry Clutches** on two real reference vehicles:
 

@@ -129,7 +129,8 @@ function makeTripodInnerCVCutaway({ radius = 0.084, zSign = 1, matTulip, matSpid
   return grp;
 }
 
-export function buildMountsSteeringAndDrive(ctx, isCVT) {
+export function buildMountsSteeringAndDrive(ctx, F) {
+  const isCVT = !F.awd; // front-wheel-drive cars get the clutch teaching pod, the CX-5 its AWD parts
   const {
     matAlum, matCastAlum, matDarkSteel, matChrome, matBrass, matCopper,
     matRubber, matBrushedSteel, regGroup, tagPickable, addPin, cadEdges
@@ -493,7 +494,7 @@ export function buildMountsSteeringAndDrive(ctx, isCVT) {
   const matBootTranslucent = new THREE.MeshPhysicalMaterial({ color: 0x1e293b, roughness: 0.55, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false });
   state.hydroBushCrackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
 
-  const matSpring = new THREE.MeshStandardMaterial({ color: isCVT ? 0x3b82f6 : 0xef4444, metalness: 0.45, roughness: 0.28 });
+  const matSpring = new THREE.MeshStandardMaterial({ color: F.frame, metalness: 0.45, roughness: 0.28 });
   const coilGeo = makeHelicalSpring({ radius: 0.082, wireRadius: 0.0135, turns: 5.5, height: 0.42, tubularSegments: 80, material: matSpring }).geometry;
 
   [-1, 1].forEach(zSign => {
@@ -758,7 +759,7 @@ export function buildMountsSteeringAndDrive(ctx, isCVT) {
   addPin(
     driveGrp,
     isCVT ? new THREE.Vector3(0.68, 0.38, -0.78) : new THREE.Vector3(1.18, 0.22, -0.22),
-    isCVT ? "Tripod/Rzeppa CVs & Diaphragm Clutch Pod" : "Tripod/Rzeppa CVs & i-ACTIV AWD Clutch",
+    F.pins.drive,
     "drivetrain_clutch"
   );
 
@@ -814,7 +815,7 @@ export function buildMountsSteeringAndDrive(ctx, isCVT) {
     state.rotorMats.push(rotorMat);
     const brake = makeDetailedDiscBrake({
       radius: 0.30, thickness: 0.038, ventilated: true,
-      caliperColor: isCVT ? 0x2563eb : 0xdc2626,
+      caliperColor: F.caliper,
       metalMat: rotorMat, darkMat: matDarkSteel, chromeMat: matChrome
     });
     tagPickable(brake.calGrp.children[0], "brakes");
@@ -849,7 +850,7 @@ export function buildMountsSteeringAndDrive(ctx, isCVT) {
   // Rear Brake Architecture Pod (Cutaway Drum w/ Star-Wheel Adjuster vs Rear Solid Disc)
   const rearBrakePod = new THREE.Group();
   rearBrakePod.position.set(0.68, 0.02, 0.96);
-  if (isCVT) {
+  if (F.rearDrum) {
     const backPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.016, 32), matDarkSteel);
     backPlate.rotation.x = Math.PI / 2;
     backPlate.position.z = -0.04;
@@ -904,13 +905,13 @@ export function buildMountsSteeringAndDrive(ctx, isCVT) {
   } else {
     const rearDisc = makeDetailedDiscBrake({
       radius: 0.23, thickness: 0.024, ventilated: false,
-      caliperColor: 0xdc2626, metalMat: matBrushedSteel || matChrome, darkMat: matDarkSteel, chromeMat: matChrome
+      caliperColor: F.caliper, metalMat: matBrushedSteel || matChrome, darkMat: matDarkSteel, chromeMat: matChrome
     });
     rearBrakePod.add(rearDisc.rotorGrp, rearDisc.calGrp);
     state.rearCalPad = rearDisc.padOuter;
   }
   brakeGrp.add(rearBrakePod);
-  addPin(brakeGrp, new THREE.Vector3(0.08, 0.44, 1.04), isCVT ? "14-Ball Hub, Calipers & Rear Drum" : "14-Ball Hub & 4-Wheel Discs", "brakes");
+  addPin(brakeGrp, new THREE.Vector3(0.08, 0.44, 1.04), F.pins.brakes, "brakes");
 
   return state;
 }

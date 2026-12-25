@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Car Mechanics &amp; Maintenance Lab — CVT vs 6-Speed AT (Mobilio 2015 &amp; CX-5 2014)</title>
+  <title>3D Car Mechanics &amp; Maintenance Lab — Honda Mobilio, Mazda CX-5 &amp; MG ZS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -24,8 +24,8 @@
       <div class="brand">
         <div class="brand-logo">3D</div>
         <div>
-          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab <span class="badge green" style="margin-left:6px;">v4.0 Whole-Car CAD</span></div>
-          <div class="brand-sub">Hydraulic Engine Mounts · Cutaway Ball Joints · Brushless EPS &amp; Rack Steer · Wet/Dry Clutches &amp; CV/AWD Drive</div>
+          <div class="brand-title">Car Mechanics &amp; Maintenance 3D Lab <span class="badge green" style="margin-left:6px;">3 cars</span></div>
+          <div class="brand-sub">See inside the car · Safety tech · Body &amp; detailing · Maintenance 101 and 201 · What to do when something goes wrong</div>
         </div>
       </div>
 
@@ -38,13 +38,22 @@
           <span>🚙 2014 Mazda CX-5 KE</span>
           <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">6-Speed AT</span>
         </button>
+        <button class="car-btn" data-car="mg_zs_lux">
+          <span>🚙 MG ZS 1.5 Lux</span>
+          <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">CVT</span>
+        </button>
       </div>
 
       <nav class="nav-tabs" id="navTabs">
         <button class="tab-btn active" data-tab="lab">1. 3D Whole-Car CAD &amp; Explode</button>
         <button class="tab-btn" data-tab="trans">2. Drive, Clutch, Mounts &amp; EPS</button>
         <button class="tab-btn" data-tab="maint">3. Per-KM Wear &amp; Maintenance</button>
-        <button class="tab-btn" data-tab="specs">4. Mobilio vs CX-5 Matrix</button>
+        <button class="tab-btn" data-tab="specs">4. Specs &amp; Service Matrix</button>
+        <button class="tab-btn" data-tab="body">5. Photos, Body Kit &amp; Detailing</button>
+        <button class="tab-btn" data-tab="safety">6. Safety Tech</button>
+        <button class="tab-btn" data-tab="m101">7. Maintenance 101</button>
+        <button class="tab-btn" data-tab="m201">8. Maintenance 201</button>
+        <button class="tab-btn hot" data-tab="trouble">9. If Something Happens</button>
       </nav>
     </header>
 
@@ -351,6 +360,11 @@
         </div>
 
         <div class="card mt-16">
+          <h2 class="card-title">Where does the MG ZS 1.5 Lux fit in?</h2>
+          <p class="card-sub" style="margin:0;font-size:12.6px;">It drives the front wheels through a CVT, like the Mobilio. The engine has double cams like the CX-5, but simple port injection like the Mobilio. It has discs on all four wheels like the CX-5. MG does not publish the CVT ratios, so the MG has no line in the chart above, and the live ratio in the 3D view uses typical values.</p>
+        </div>
+
+        <div class="card mt-16">
           <h2 class="card-title">Whole-Car Mechanical Systems: Engine Mounts, Ball Joints, Rack/EPS Power Steering &amp; Drive/Clutch</h2>
           <div class="table-wrap" style="margin-top:10px;">
             <table class="spec-table">
@@ -402,10 +416,10 @@
             <input type="range" id="rngOdo" min="0" max="200000" step="1000" value="12000" />
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
               <button class="btn sm km-preset" data-km="5000">5k km</button>
-              <button class="btn sm km-preset" data-km="12000">12k (Oil Overdue)</button>
-              <button class="btn sm km-preset" data-km="42000">42k (CVT/Brakes Due)</button>
-              <button class="btn sm km-preset" data-km="65000">65k (ATF-FZ Due)</button>
-              <button class="btn sm km-preset" data-km="105000">105k (Major Plugs/Coolant)</button>
+              <button class="btn sm km-preset" data-km="12000">12k</button>
+              <button class="btn sm km-preset" data-km="42000">42k</button>
+              <button class="btn sm km-preset" data-km="65000">65k</button>
+              <button class="btn sm km-preset" data-km="105000">105k</button>
               <button class="btn sm km-preset" data-km="0">Reset All (0 km)</button>
             </div>
           </div>
@@ -424,14 +438,19 @@
 
       <!-- ==================== TAB 4: MOBILIO 2015 VS CX-5 2014 SERVICE MATRIX ==================== -->
       <section class="tab-panel" id="tab-specs">
-        <div class="grid-2">
+        <div class="grid-3">
           <div class="card">
-            <h2 class="card-title">🚗 2015 Honda Mobilio 1.5L (DD4) — Verified Specs</h2>
+            <h2 class="card-title">🚗 2015 Honda Mobilio 1.5L (DD4)</h2>
             <div class="table-wrap" style="margin-top:8px;"><table class="spec-table" id="tblSpecsMobilio"><tbody></tbody></table></div>
           </div>
           <div class="card">
-            <h2 class="card-title">🚙 2014 Mazda CX-5 (KE SKYACTIV) — Verified Specs</h2>
+            <h2 class="card-title">🚙 2014 Mazda CX-5 (KE SKYACTIV)</h2>
             <div class="table-wrap" style="margin-top:8px;"><table class="spec-table" id="tblSpecsCx5"><tbody></tbody></table></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">🚙 MG ZS 1.5 Lux CVT (facelift)</h2>
+            <p class="card-sub">From MG's specification sheet (Philippines) and the 2023 UK owner's manual. Other countries can differ.</p>
+            <div class="table-wrap" style="margin-top:8px;"><table class="spec-table" id="tblSpecsMg"><tbody></tbody></table></div>
           </div>
         </div>
 
@@ -455,10 +474,20 @@
           </div>
         </div>
       </section>
+
+      <!-- Tabs 5 to 9 are filled by learn.js from data/learn.js -->
+      <section class="tab-panel" id="tab-body"></section>
+      <section class="tab-panel" id="tab-safety"></section>
+      <section class="tab-panel" id="tab-m101"></section>
+      <section class="tab-panel" id="tab-m201"></section>
+      <section class="tab-panel" id="tab-trouble"></section>
     </main>
+
+    <footer class="site-foot">A learning page, not a workshop manual. For torque values, fluids and safety systems, the service book and workshop manual for your VIN decide.</footer>
   </div>
 
   <script src="data/vehicles.js"></script>
+  <script src="data/learn.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -122,7 +122,15 @@ function drawMicroscopeLoupe(ctx, lx, ly, r, visualType, ratio, isCVT) {
   ctx.fillText("4× µm", lx - 10, ly + r + 1);
 }
 
-function workshopFooterSpec(visualType, isCVT) {
+const MG_FOOTER = {
+  oil: "MG manual (UK): 4.1 L · ACEA C5 0W-20", oil_filter: "New filter with every oil change · Oil the rubber seal first",
+  cvt_fluid: "Only CVT fluid MG approves for your VIN · Never normal ATF", spark_plug: "Match plug by VIN · Fit on a cold engine, start by hand",
+  brake: "MG manual (UK): DOT 4 · 0.75 L", belt: "Look for cracks, shiny ribs and fraying", coolant: "MG manual (UK): Glycol OAT · 5.4 L · Never open hot",
+  engine_mount: "Watch the engine rock from P to D with the brake on", ball_joint: "Look for torn boots · Align wheels after repair",
+  steering_eps: "Electric steering: no fluid to check", cv_clutch: "Look for grease inside the wheel", air_filter: "Hold it up to the light: no light through = replace"
+};
+function workshopFooterSpec(visualType, isCVT, car) {
+  if (car.id === "mg_zs_lux") return MG_FOOTER[visualType] || "";
   if (visualType === "oil") return isCVT ? "SPEC: 3.6L 0W-20 API SP · Drain Plug 39 Nm (17mm + Al Washer)" : "SPEC: 4.2L 0W-20 Supra-X · Drain Plug 35 Nm (8mm Hex / 17mm)";
   if (visualType === "oil_filter") return isCVT ? "OEM: 15400-RK9-F01 · Torque 12 Nm (3/4 turn) · Bypass ΔP 1.0 bar" : "OEM: PE01-14-302B High-Flow · Torque 14 Nm · No-ADBV Vertical Spec";
   if (visualType === "cvt_fluid") return "OEM: 3.5L Honda HCF-2 ONLY · Drain 49 Nm (3/8\" Sq) · Level Check @ 35–45°C";
@@ -138,7 +146,8 @@ function workshopFooterSpec(visualType, isCVT) {
   return isCVT ? "OEM: Dry Viscous / Cabin PM2.5 Element · Max ΔP Restriction < 2.5 kPa" : "OEM: PE07-13-3A0A / KD45-61-J6X · Tool-Free 2-Clip Service";
 }
 
-export function drawWearComparisonCanvas(canvas, visualType, wearRatio, ageKm, isCVT) {
+export function drawWearComparisonCanvas(canvas, visualType, wearRatio, ageKm, car) {
+  const isCVT = car.feat.cvt;
   if (!canvas) return;
   const dpr = Math.min(window.devicePixelRatio || 2, 2);
   const W = canvas.clientWidth || 340;
@@ -226,7 +235,7 @@ export function drawWearComparisonCanvas(canvas, visualType, wearRatio, ageKm, i
       const pleatCol = ratio < 0.7 ? lerpColor("#FACC15", "#A16207", ratio / 0.7) : lerpColor("#A16207", "#1C1917", (ratio - 0.7) / 0.5);
 
       ctx.fillStyle = "#0F172A";
-      ctx.strokeStyle = isCVT ? "#3B82F6" : "#94A3B8";
+      ctx.strokeStyle = car.feat.filterCss;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(kx, ky, kw, kh, 6); ctx.fill(); ctx.stroke();
 
@@ -615,7 +624,7 @@ export function drawWearComparisonCanvas(canvas, visualType, wearRatio, ageKm, i
     }
 
     if (visualType === "coolant") {
-      const baseCol = isCVT ? "#0284C7" : "#16A34A";
+      const baseCol = car.feat.coolantCss;
       const coolCol = ratio < 0.8 ? baseCol : lerpColor(baseCol, "#451A03", (ratio - 0.8) / 0.6);
 
       ctx.fillStyle = "#94A3B8";
@@ -696,5 +705,5 @@ export function drawWearComparisonCanvas(canvas, visualType, wearRatio, ageKm, i
   ctx.beginPath(); ctx.moveTo(0, bodyH); ctx.lineTo(W, bodyH); ctx.stroke();
   ctx.fillStyle = "#93C5FD";
   ctx.font = "600 9.0px Inter, sans-serif";
-  ctx.fillText(workshopFooterSpec(visualType, isCVT), 10, H - 7);
+  ctx.fillText(workshopFooterSpec(visualType, isCVT, car), 10, H - 7);
 }

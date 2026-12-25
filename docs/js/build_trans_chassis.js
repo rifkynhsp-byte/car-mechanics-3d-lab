@@ -11,7 +11,8 @@ import {
 import { addBoltBatch, addCadEdges } from "./pbr_materials.js";
 import { buildMountsSteeringAndDrive } from "./build_mounts_steering_drive.js";
 
-export function buildTransAndChassis(ctx, isCVT) {
+export function buildTransAndChassis(ctx, F) {
+  const isCVT = F.cvt;
   const {
     matAlum, matCastAlum, matDarkSteel, matChrome, matBrass, matCopper,
     matRubber, matGlassBlock, matBrushedSteel,
@@ -74,13 +75,13 @@ export function buildTransAndChassis(ctx, isCVT) {
 
   // ==================== 1. SCULPTED 3D TUBULAR AUTOMOTIVE SPACEFRAME SILHOUETTE ====================
   state.shellGroup = new THREE.Group();
-  const frameCol = isCVT ? 0x3b82f6 : 0xef4444;
+  const frameCol = F.frame;
   const matFrame = new THREE.MeshBasicMaterial({ color: frameCol, transparent: true, opacity: 0.22 });
   const matGlass = new THREE.MeshPhysicalMaterial({
-    color: isCVT ? 0x60a5fa : 0xf87171, transparent: true, opacity: 0.045, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide
+    color: F.glass, transparent: true, opacity: 0.045, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide
   });
 
-  const sideRailProfile = isCVT
+  const sideRailProfile = F.vtec
     ? [[-2.75, -0.58], [-2.82, -0.18], [-2.55, 0.12], [-1.58, 0.34], [-0.55, 1.08], [1.75, 1.10], [2.62, 0.92], [2.85, -0.10], [2.72, -0.56]]
     : [[-2.70, -0.52], [-2.78, 0.05], [-2.45, 0.32], [-1.35, 0.44], [-0.38, 1.16], [1.55, 1.12], [2.38, 0.56], [2.65, -0.05], [2.55, -0.50]];
 
@@ -206,7 +207,7 @@ export function buildTransAndChassis(ctx, isCVT) {
 
   // 108 Hydrokinetic Fluid Vortex Particles!
   const pGeo = new THREE.SphereGeometry(0.008, 6, 6);
-  const pMat = new THREE.MeshBasicMaterial({ color: isCVT ? 0xfdba74 : 0x38bdf8, transparent: true, opacity: 0.88 });
+  const pMat = new THREE.MeshBasicMaterial({ color: F.transPulse, transparent: true, opacity: 0.88 });
   for (let k = 0; k < 108; k++) {
     const pm = new THREE.Mesh(pGeo, pMat);
     tcGrp.add(pm);
@@ -214,7 +215,7 @@ export function buildTransAndChassis(ctx, isCVT) {
   }
 
   tcGrp.add(state.tcImpeller, state.tcStator, state.tcTurbine, state.lockupGroup);
-  addPin(tcGrp, new THREE.Vector3(0, 0.43, 0), isCVT ? "32-Vane TC + Sprag Stator" : "SKYACTIV Multi-Plate Lock-Up TC", "torque_converter");
+  addPin(tcGrp, new THREE.Vector3(0, 0.43, 0), F.pins.tc, "torque_converter");
 
   // ==================== 3. RIBBED TRANSAXLE CASE, ATF WARMER, LABYRINTH VALVE BODY & CVT / 6AT ====================
   const transGrp = regGroup("transmission", "Transaxle, Valve Body & Gears", new THREE.Vector3(1.16, -0.11, 0), new THREE.Vector3(1.02, 0, 0), "transmission");
@@ -255,7 +256,7 @@ export function buildTransAndChassis(ctx, isCVT) {
 
   // 16-Bolt Lower Fluid Sump + Magnetic Drain Plug + Submerged Pickup Strainer
   state.transFluidMat = new THREE.MeshPhysicalMaterial({
-    color: isCVT ? 0xe07a5f : 0x0ea5e9, roughness: 0.08, transparent: true, opacity: 0.84
+    color: F.transFluid, roughness: 0.08, transparent: true, opacity: 0.84
   });
   const transPanFluid = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 0.84), state.transFluidMat);
   transPanFluid.position.y = -0.35;
@@ -286,7 +287,7 @@ export function buildTransAndChassis(ctx, isCVT) {
   ];
   wormPaths.forEach(wp => {
     const chMat = new THREE.MeshStandardMaterial({
-      color: isCVT ? 0xf59e0b : 0x38bdf8, emissive: isCVT ? 0xb45309 : 0x0284c7, emissiveIntensity: 0.4, roughness: 0.2
+      color: F.transSolenoid[0], emissive: F.transSolenoid[1], emissiveIntensity: 0.4, roughness: 0.2
     });
     transGrp.add(makePipe(wp, 0.0085, chMat, 20, 6));
     state.hydraulicChannelMats.push(chMat);
@@ -310,7 +311,7 @@ export function buildTransAndChassis(ctx, isCVT) {
 
   state.transDrainStream = new THREE.Mesh(
     new THREE.CylinderGeometry(0.013, 0.018, 0.60, 14),
-    new THREE.MeshBasicMaterial({ color: isCVT ? 0xe07a5f : 0x0ea5e9, transparent: true, opacity: 0.92 })
+    new THREE.MeshBasicMaterial({ color: F.transDrop, transparent: true, opacity: 0.92 })
   );
   state.transDrainStream.position.set(0.45, -0.72, 0.20);
   state.transDrainStream.visible = false;
@@ -432,7 +433,7 @@ export function buildTransAndChassis(ctx, isCVT) {
     beltGrp.add(state.cvtBandTop, state.cvtBandBot);
 
     transGrp.add(state.cvtPriGroup, state.cvtSecGroup, beltGrp);
-    addPin(transGrp, new THREE.Vector3(0.02, 0.48, 0), "220-Element Push-Belt & Variators (HCF-2)", "transmission");
+    addPin(transGrp, new THREE.Vector3(0.02, 0.48, 0), F.pins.trans, "transmission");
   } else {
     // ==================== 3B. MAZDA SKYACTIV-DRIVE FW6A-EL 6-SPEED RAVIGNEAUX PLANETARY AT ====================
     const mainShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.34, 24), matChrome);
@@ -547,7 +548,7 @@ export function buildTransAndChassis(ctx, isCVT) {
   }
 
   // ==================== 4. ENGINE MOUNTS, EPS POWER STEERING, BALL JOINTS, DRIVETRAIN/CLUTCH & BRAKES ====================
-  Object.assign(state, buildMountsSteeringAndDrive(ctx, isCVT));
+  Object.assign(state, buildMountsSteeringAndDrive(ctx, F));
 
   return state;
 }

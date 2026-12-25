@@ -16,7 +16,8 @@ import {
 } from "./cad_primitives.js";
 import { addBoltBatch, addCadEdges } from "./pbr_materials.js";
 
-export function buildDetailedEngine(ctx, isCVT) {
+export function buildDetailedEngine(ctx, F) {
+  const isCVT = F.vtec; // true only for the Honda single-cam i-VTEC head
   const {
     matAlum, matCastAlum, matDarkSteel, matChrome, matBrass, matCopper,
     matRubber, matGlassBlock, matHonedSteel, matBrushedSteel,
@@ -87,7 +88,7 @@ export function buildDetailedEngine(ctx, isCVT) {
 
   // Cutaway Translucent Water-Cooling Jackets surrounding upper cylinder sleeves!
   const waterJacketMat = new THREE.MeshPhysicalMaterial({
-    color: isCVT ? 0x0284c7 : 0x16a34a, transparent: true, opacity: 0.24, roughness: 0.12, depthWrite: false, side: THREE.DoubleSide
+    color: F.coolant, transparent: true, opacity: 0.24, roughness: 0.12, depthWrite: false, side: THREE.DoubleSide
   });
   cylX.forEach(cx => {
     const wj = makeLathe([[0.138, 0.12], [0.156, 0.12], [0.156, 0.50], [0.138, 0.50]], waterJacketMat, {
@@ -175,7 +176,7 @@ export function buildDetailedEngine(ctx, isCVT) {
   // Animated Internal Oil & Coolant Flow Particles (visible when Fluid Flow toggle is ON!)
   const oilDropGeo = new THREE.SphereGeometry(0.010, 8, 8);
   const oilDropMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-  const coolDropMat = new THREE.MeshBasicMaterial({ color: isCVT ? 0x38bdf8 : 0x4ade80 });
+  const coolDropMat = new THREE.MeshBasicMaterial({ color: F.coolantDrop });
   const oilLoopCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.66, -0.45, 0), new THREE.Vector3(-0.66, -0.02, 0.21),
     new THREE.Vector3(0.62, -0.02, 0.21), new THREE.Vector3(0.62, 0.72, 0.0),
@@ -305,7 +306,7 @@ export function buildDetailedEngine(ctx, isCVT) {
     wristPin.position.y = -0.022;
     pGrp.add(wristPin);
 
-    if (!isCVT) {
+    if (F.gdi) {
       // Mazda SKYACTIV-G 13.0:1 High-Compression Domed Crown with Central Stepped Direct-Injection Vortex Bowl!
       const dome = makeLathe([[0.0, 0.064], [0.044, 0.064], [0.052, 0.098], [0.084, 0.104], [0.112, 0.076]], matBrass, { segments: 28 });
       pGrp.add(dome);
@@ -350,7 +351,7 @@ export function buildDetailedEngine(ctx, isCVT) {
       r: rThrow, L: 0.36, piston: pGrp, rod: rodPivot, linerMat
     });
   }
-  addPin(blockGrp, new THREE.Vector3(-0.05, 0.46, 0.33), isCVT ? "L15Z1 1.5L 16V i-VTEC Block" : "SKYACTIV-G 13:1 DOHC Block", "engine_block");
+  addPin(blockGrp, new THREE.Vector3(-0.05, 0.46, 0.33), F.pins.block, "engine_block");
 
   // ==================== 3. EXTREME 16-VALVE HEAD: BRONZE GUIDES, ROCKERS/BUCKETS, CAM CAPS & HEAD STUDS ====================
   const headGrp = regGroup("head", "16V Cylinder Head & Rockers", new THREE.Vector3(-0.92, 0.70, 0), new THREE.Vector3(-0.32, 0.46, 0), "engine_block");
@@ -394,7 +395,7 @@ export function buildDetailedEngine(ctx, isCVT) {
     const vtecBody = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.11, 16), state.vtecSolenoidMat);
     vtecBody.position.set(0.64, 0.12, -0.22);
     headGrp.add(vtecBody);
-  } else {
+  } else if (F.gdi) {
     // Mazda SKYACTIV-G Rear Cam-Driven 20 MPa High-Pressure Direct-Injection Fuel Pump (HPFP) + Braided Line!
     const hpfp = new THREE.Group();
     hpfp.position.set(0.62, 0.18, 0.12);
@@ -683,20 +684,20 @@ export function buildDetailedEngine(ctx, isCVT) {
   // Fuel Rail + 4 Injectors (Port PGM-FI on Mobilio vs High-Pressure Direct Cylinder Injectors on CX-5!)
   const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 1.22, 16), matChrome);
   rail.rotation.z = Math.PI / 2;
-  rail.position.set(0, isCVT ? -0.01 : -0.08, isCVT ? 0.24 : 0.31);
+  rail.position.set(0, !F.gdi ? -0.01 : -0.08, !F.gdi ? 0.24 : 0.31);
   airGrp.add(rail);
 
   cylX.forEach(cx => {
     const inj = new THREE.Mesh(
       new THREE.CylinderGeometry(0.014, 0.011, 0.09, 12),
-      new THREE.MeshStandardMaterial({ color: isCVT ? 0x2563eb : 0xd97706, roughness: 0.28 })
+      new THREE.MeshStandardMaterial({ color: !F.gdi ? 0x2563eb : 0xd97706, roughness: 0.28 })
     );
-    inj.position.set(cx, isCVT ? -0.05 : -0.12, isCVT ? 0.26 : 0.33);
-    inj.rotation.x = isCVT ? 0.38 : 0.18;
+    inj.position.set(cx, !F.gdi ? -0.05 : -0.12, !F.gdi ? 0.26 : 0.33);
+    inj.rotation.x = !F.gdi ? 0.38 : 0.18;
     const sprayMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0, depthWrite: false });
     const spray = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.115, 14), sprayMat);
-    spray.position.set(cx, isCVT ? -0.11 : -0.18, isCVT ? 0.29 : 0.35);
-    spray.rotation.x = (isCVT ? 0.38 : 0.18) + Math.PI;
+    spray.position.set(cx, !F.gdi ? -0.11 : -0.18, !F.gdi ? 0.29 : 0.35);
+    spray.rotation.x = (!F.gdi ? 0.38 : 0.18) + Math.PI;
     airGrp.add(inj, spray);
     state.injectorCones.push(sprayMat);
   });
@@ -751,7 +752,7 @@ export function buildDetailedEngine(ctx, isCVT) {
   });
   addBoltBatch(exhGrp, exhStuds, matCopper);
 
-  if (isCVT) {
+  if (!F.header421) {
     cylX.forEach(cx => {
       exhGrp.add(makePipe([[cx, 0.14, -0.04], [cx * 0.72, 0.04, 0.14], [0, -0.16, 0.20]], 0.036, matStainless, 24, 14));
     });
@@ -765,8 +766,8 @@ export function buildDetailedEngine(ctx, isCVT) {
     pairs.forEach(pts => exhGrp.add(makePipe(pts, 0.035, matStainless, 30, 14)));
   }
 
-  const catY = isCVT ? -0.28 : -0.44;
-  const catZ = isCVT ? 0.20 : 0.24;
+  const catY = !F.header421 ? -0.28 : -0.44;
+  const catZ = !F.header421 ? 0.20 : 0.24;
   const catShell = makeLathe([[0.042, 0.15], [0.095, 0.085], [0.095, -0.085], [0.045, -0.15]], matChrome, { segments: 28, phiLength: Math.PI * 1.45 });
   catShell.position.set(0, catY, catZ);
   // Dual-Brick Platinum/Rhodium Ceramic Honeycomb Substrate + Upstream & Downstream Lambda O2 Sensors!
@@ -852,7 +853,7 @@ export function buildDetailedEngine(ctx, isCVT) {
   const filterHolder = new THREE.Group();
   filterHolder.rotation.x = isCVT ? Math.PI / 3 : 0;
 
-  const canColor = isCVT ? 0x1d4ed8 : 0x1e293b;
+  const canColor = F.filter;
   const canShell = tagPickable(makeLathe([
     [0, -0.118], [0.082, -0.118], [0.094, -0.102], [0.094, 0.106], [0.085, 0.114]
   ], new THREE.MeshStandardMaterial({ color: canColor, metalness: 0.55, roughness: 0.26, side: THREE.DoubleSide }), {
@@ -1020,14 +1021,14 @@ export function buildDetailedEngine(ctx, isCVT) {
   radGrp.add(shroud, state.radFan);
 
   state.coolantTankMat = new THREE.MeshPhysicalMaterial({
-    color: isCVT ? 0x0284c7 : 0x16a34a, roughness: 0.12, transparent: true, opacity: 0.85
+    color: F.coolant, roughness: 0.12, transparent: true, opacity: 0.85
   });
   const resTank = tagPickable(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.36, 20), state.coolantTankMat), "radiator");
   resTank.position.set(0.14, 0.16, 0.50);
   const upperHose = makePipe([[0.05, 0.38, 0.36], [0.32, 0.44, 0.34], [0.62, 0.36, 0.18]], 0.032, matRubber, 24, 12);
   const lowerHose = makePipe([[0.05, -0.38, -0.34], [0.30, -0.34, -0.22], [0.54, -0.10, 0.18]], 0.032, matRubber, 24, 12);
   radGrp.add(resTank, upperHose, lowerHose);
-  addPin(radGrp, new THREE.Vector3(0, 0.56, 0.42), isCVT ? "27-Fin Radiator (Type 2 Blue)" : "27-Fin Radiator (FL22 Green)", "radiator");
+  addPin(radGrp, new THREE.Vector3(0, 0.56, 0.42), F.pins.radiator, "radiator");
 
   return state;
 }
